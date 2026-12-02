@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "@/app/components/SiteHeader";
-import SiteFooter from "@/app/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth";
 import { approveIngestion, approveSubmission, ingestUrl, rejectIngestion, rejectSubmission } from "./actions";
 
@@ -35,9 +33,7 @@ export default async function AdminPage({
   ].filter(Boolean) as string[];
 
   return (
-    <>
-      <SiteHeader />
-      <main className="tw-relative tw-pt-[calc(var(--nav)+72px)] tw-pb-24 md:tw-pt-[calc(var(--nav)+104px)]">
+    <div className="tw-relative">
         <div className="wrap">
           <header className="tw-flex tw-flex-col tw-gap-4 tw-border-b tw-border-white/10 tw-pb-7 md:tw-flex-row md:tw-items-end md:tw-justify-between">
             <div>
@@ -169,8 +165,6 @@ export default async function AdminPage({
             </section>
           </div>
         </div>
-      </main>
-      <SiteFooter compact />
-    </>
+      </div>
   );
 }

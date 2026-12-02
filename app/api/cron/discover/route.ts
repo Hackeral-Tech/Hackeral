@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { discover } from "@/lib/discovery";
+import { BASE_QUERY, discover } from "@/lib/discovery";
 import { adminDb } from "@/lib/firebase/admin";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +15,13 @@ export async function GET(request: Request) {
   if (!db) return NextResponse.json({ error: "Firebase Admin is not configured" }, { status: 500 });
 
   const snap = await db.collection("discoveryQueries").where("enabled", "==", true).limit(10).get();
+  const saved = snap.docs.map((doc) => ({ ref: doc.ref, query: String(doc.data().query ?? "") }));
+  /* With no saved query, the cron still asks the timeless question. It never guesses a year. */
+  const queries = saved.length ? saved : [{ ref: null, query: BASE_QUERY }];
   let found = 0;
 
-  for (const doc of snap.docs) {
-    const q = doc.data();
-    const candidates = await discover(q.query).catch(() => []);
+  for (const entry of queries) {
+    const candidates = await discover(entry.query).catch(() => []);
     for (const c of candidates) {
       const existing = await db.collection("discoveryCandidates").where("url", "==", c.url).limit(1).get();
       if (!existing.empty) continue;
@@ -35,15 +37,16 @@ export async function GET(request: Request) {
           }
         })(),
         provider: c.provider,
-        query: q.query,
-        score: (c as { score?: number }).score ?? 0,
+        query: entry.query,
+        queries: [entry.query],
+        score: c.score ?? 0,
         status: "new",
         createdAt: new Date().toISOString(),
       });
       found += 1;
     }
-    await doc.ref.update({ lastRunAt: new Date().toISOString() });
+    if (entry.ref) await entry.ref.update({ lastRunAt: new Date().toISOString() });
   }
 
-  return NextResponse.json({ queries: snap.size, found });
+  return NextResponse.json({ queries: queries.length, found });
 }

@@ -12,7 +12,7 @@ function nextDay(iso: string) {
 
 const clean = (s: string) => s.replaceAll("\\", "\\\\").replaceAll(",", "\\,").replaceAll(";", "\\;").replaceAll("\n", "\\n");
 
-export default function AddToCalendar({ event }: { event: Hackathon }) {
+export default function AddToCalendar({ event, primary = true }: { event: Hackathon; primary?: boolean }) {
   const download = () => {
     const url = `${window.location.origin}/event/${event.code}`;
     const body = [
@@ -44,7 +44,7 @@ export default function AddToCalendar({ event }: { event: Hackathon }) {
   };
 
   return (
-    <button className="btn btn--primary btn--wide tw-w-full" type="button" onClick={download}>
+    <button className={`btn ${primary ? "btn--primary" : "btn--secondary"} btn--wide tw-w-full`} type="button" onClick={download}>
       Add to calendar
     </button>
   );

@@ -24,6 +24,7 @@ export default async function Page() {
     const start = parts(event.start);
     return {
       code: event.code,
+      year: Number(event.start.slice(0, 4)),
       day: start.d,
       month: start.m,
       name: event.title,
@@ -33,6 +34,16 @@ export default async function Page() {
       closes: `Closes ${shortDate(event.deadline)}`,
     };
   });
+
+  /* The season is read from the listings, never assumed. One year is a season;
+     two or more become a span, the way organisers talk about them. */
+  const years = [...new Set(calls.map((c) => c.year))].sort((a, b) => a - b);
+  const season =
+    years.length === 0
+      ? String(new Date().getFullYear())
+      : years.length === 1
+        ? String(years[0])
+        : `${years[0]}\u2013${String(years[years.length - 1]).slice(2)}`;
 
   return (
     <>
@@ -45,7 +56,7 @@ export default async function Page() {
             <div className="hero-text">
               <div className="hero__c">
                 <Link className="pill" href="/hackathons">
-                  <span>2027 season</span>
+                  <span>{season} season</span>
                   <span className="muted">See what&rsquo;s open</span>
                 </Link>
                 <h1 id="hero-h">Every hackathon in <span className="hero__accent">Nigeria</span></h1>

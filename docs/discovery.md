@@ -55,18 +55,38 @@ Do **not** build on scraping Instagram, WhatsApp or LinkedIn. Their APIs do not 
 
 ## 4. Query patterns
 
-Run these per city and month, not as one generic query:
+Discovery asks **what is open**, never which year. A query pinned to “2027” finds nothing today,
+misses calls already open for the current season, and has to be rewritten every January. The year
+belongs to the directory filters; the finder stays timeless.
+
+Run the brief as a small plan, not one generic query:
 
 ```
-"hackathon" (Lagos|Abuja|Kano|Port Harcourt) 2027 apply
+Nigeria hackathon applications open
+hackathon Nigeria "applications close"
+hackathon (Lagos|Abuja|Kano|Port Harcourt|Ibadan|Enugu) applications open
 site:lu.ma hackathon Nigeria
-site:eventbrite.com hackathon Lagos
+site:eventbrite.com hackathon Nigeria
 site:devpost.com Nigeria hackathon
-site:gdg.community.dev Lagos
-"applications close" hackathon Nigeria 2027
+site:devfolio.co Nigeria hackathon
+site:gdg.community.dev Lagos hackathon
 ```
 
-Store queries in `discovery_queries` so the daily cron can run them and the admin can tune them.
+Rules:
+
+- **No years, months or “this weekend” in a query.** Season, month and status are display filters
+  (`/hackathons` and `/search`), applied after the page is mapped.
+- `lib/discovery.withoutYears` strips a year defensively, so an old saved query cannot silently
+  empty the sweep.
+- `plannedQueries()` returns the whole plan with group labels; `discoverMany()` runs a selected
+  subset in one pass and records which queries found each URL.
+- Store queries in `discoveryQueries` so the daily cron can run them and the admin can tune them.
+  Keep the stored strings timeless.
+- Cap each sweep (6 queries) so a misconfigured run cannot burn the provider budget.
+
+The extracted event is the mapping: title, city/state, start, end, deadline, prize, eligibility,
+tracks, organiser and apply link. The year and status shown to a builder are computed from those
+fields at read time — extracted once, filtered many ways.
 
 ## 5. Pipeline
 
@@ -97,14 +117,20 @@ Rules:
 
 ## 6. What is implemented
 
-- `lib/discovery.ts` — Exa, Tavily, Firecrawl, Brave adapters; canonical URLs; scoring.
-- `supabase/migrations/0003_discovery.sql` — `discovery_queries`, `discovery_candidates`, RLS.
-- `/admin/discover` — run a query, inspect candidates, queue or ignore.
+- `lib/discovery.ts` — Exa, Tavily, Firecrawl, Brave adapters; canonical URLs; scoring;
+  `withoutYears`; `plannedQueries()`; `discoverMany()` for a multi-query sweep.
+- `supabase/migrations/0003_discovery.sql` — `discovery_queries`, `discovery_candidates`, RLS
+  (legacy; the live app stores these in Firestore).
+- `/admin/discover` — one query or a broad sweep (core, closing, city, platform), inspect
+  candidates, queue or ignore.
 - “Queue” → `extractEventFromUrl` → `ingestion_items` → approve in `/admin`.
+- `/hackathons` — filters by search, city, track, format, year and status; count of open calls.
+- `/search` — plain-English filters, including a year (“Lagos in 2027”) kept out of the text query.
 - `lib/ingest.ts` — direct fetch, then Firecrawl scrape for JS pages, then LLM extraction.
 - `/api/cron/ingest` — daily run of enabled `ingestion_sources`.
 
-Not yet: Parallel adapter, saved search profiles, automatic query generation, per-provider cost accounting.
+Not yet: Parallel adapter, saved search profiles, automatic scheduling of the sweep,
+per-provider cost accounting.
 
 ## 7. Keys
 

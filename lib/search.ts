@@ -7,6 +7,7 @@ const filterSchema = z.object({
   city: z.string().max(60).optional(),
   track: z.string().max(60).optional(),
   format: z.enum(["in_person", "remote", "hybrid"]).optional(),
+  year: z.number().int().min(2000).max(2100).optional(),
   openOnly: z.boolean().optional(),
 });
 
@@ -14,7 +15,8 @@ export type SearchFilters = z.infer<typeof filterSchema>;
 
 const STOP = new Set([
   "hackathon", "hackathons", "event", "events", "in", "near", "at", "the", "a", "an", "for", "me",
-  "show", "find", "open", "now", "this", "weekend", "month", "free", "any", "all", "with", "and",
+  "show", "find", "open", "now", "this", "weekend", "month", "year", "next", "free", "any", "all",
+  "with", "and",
 ]);
 
 export function fallbackParse(query: string, cities: string[], tracks: string[]): SearchFilters {
@@ -29,7 +31,20 @@ export function fallbackParse(query: string, cities: string[], tracks: string[])
         ? "hybrid"
         : undefined;
 
+  /* A year is a filter, not a search term. "2027" narrows the directory; it does not
+     change what we fetch from the web. */
+  const thisYear = new Date().getFullYear();
+  const explicitYear = lower.match(/\b(20\d{2})\b/);
+  const year = explicitYear
+    ? Number(explicitYear[1])
+    : /\bnext year\b/.test(lower)
+      ? thisYear + 1
+      : /\bthis year\b/.test(lower)
+        ? thisYear
+        : undefined;
+
   const words = lower
+    .replace(/\b(20\d{2})\b/g, " ")
     .replace(/[^a-z0-9\s-]/g, " ")
     .split(/\s+/)
     .filter((w) => w && !STOP.has(w) && w !== city?.toLowerCase() && w !== track?.toLowerCase());
@@ -39,6 +54,7 @@ export function fallbackParse(query: string, cities: string[], tracks: string[])
     city,
     track,
     format,
+    year,
     openOnly: true,
   };
 }
@@ -52,7 +68,7 @@ export async function parseSearch(query: string): Promise<SearchFilters> {
   if (!aiConfigured()) return fallback;
 
   const ai = await aiJson(
-    `You convert a hackathon search into JSON filters. Return only: {"q": string|null, "city": string|null, "track": string|null, "format": "in_person"|"remote"|"hybrid"|null, "openOnly": boolean}. Use only the cities and tracks provided. q is the remaining free text, short. Today is ${new Date().toISOString().slice(0, 10)}.`,
+    `You convert a hackathon search into JSON filters. Return only: {"q": string|null, "city": string|null, "track": string|null, "format": "in_person"|"remote"|"hybrid"|null, "year": number|null, "openOnly": boolean}. Use only the cities and tracks provided. q is the remaining free text, short. year is the calendar year the builder asked for (null if they did not name one); never move a year into q. Today is ${new Date().toISOString().slice(0, 10)}.`,
     JSON.stringify({ query, cities, tracks }),
     filterSchema,
   );
@@ -63,6 +79,7 @@ export async function parseSearch(query: string): Promise<SearchFilters> {
     city: ai.city ?? undefined,
     track: ai.track ?? undefined,
     format: ai.format ?? undefined,
+    year: ai.year ?? fallback.year,
     openOnly: ai.openOnly ?? true,
   };
 }
@@ -74,6 +91,7 @@ export async function runSearch(query: string) {
     city: filters.city,
     track: filters.track,
     format: filters.format,
+    year: filters.year,
   });
   return { filters, results, ai: aiConfigured() };
 }

@@ -131,7 +131,7 @@ export async function approveIngestion(formData: FormData) {
     teamMin: p.teamMin,
     teamMax: p.teamMax,
     eligibility: p.eligibility,
-    applyUrl: p.applyUrl,
+    applyUrl: p.applyUrl || item.url,
     organizerName: p.organizerName || "Organiser",
     tracks: p.tracks,
     source: "ingestion",

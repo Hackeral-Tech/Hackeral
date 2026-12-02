@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "@/app/components/SiteHeader";
-import SiteFooter from "@/app/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth";
 import { archiveEvent, approveEvent } from "./actions";
 import CoverUpload from "@/app/components/CoverUpload";
@@ -24,9 +22,7 @@ export default async function AdminEventsPage({
     .sort((a: any, b: any) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))) as Array<Record<string, any>>;
 
   return (
-    <>
-      <SiteHeader />
-      <main className="tw-relative tw-pt-[calc(var(--nav)+72px)] tw-pb-24 md:tw-pt-[calc(var(--nav)+104px)]">
+    <div className="tw-relative">
         <div className="wrap">
           <div className="tw-flex tw-flex-wrap tw-items-end tw-justify-between tw-gap-4 tw-border-b tw-border-white/10 tw-pb-7">
             <div>
@@ -94,8 +90,6 @@ export default async function AdminEventsPage({
             ))}
           </div>
         </div>
-      </main>
-      <SiteFooter compact />
-    </>
+      </div>
   );
 }

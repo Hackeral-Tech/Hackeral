@@ -50,6 +50,7 @@ export function mapEventDoc(id: string, data: any): Hackathon {
     eligibility: data.eligibility ?? "Open to builders in Nigeria.",
     organizer: data.organizer ?? { slug: "organiser", name: "Organiser", city: data.city, bio: "" },
     schedule: Array.isArray(data.schedule) ? data.schedule : [],
+    applyUrl: data.applyUrl || data.sourceUrl || "",
   };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -216,6 +217,7 @@ export async function searchEvents(filters: {
   city?: string;
   track?: string;
   format?: string;
+  year?: number;
 }): Promise<Hackathon[]> {
   let events = await listEvents();
   const q = filters.q?.trim().toLowerCase();
@@ -232,5 +234,6 @@ export async function searchEvents(filters: {
     events = events.filter((e) => e.tracks.some((t) => t.toLowerCase() === filters.track!.toLowerCase()));
   if (filters.format)
     events = events.filter((e) => e.format.toLowerCase().replace(" ", "_") === filters.format);
+  if (filters.year) events = events.filter((e) => Number(e.start.slice(0, 4)) === filters.year);
   return events.sort((a, b) => a.deadline.localeCompare(b.deadline));
 }

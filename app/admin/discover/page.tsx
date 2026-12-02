@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "@/app/components/SiteHeader";
-import SiteFooter from "@/app/components/SiteFooter";
 import { requireAdmin } from "@/lib/auth";
-import { providerStatus } from "@/lib/discovery";
-import { ignoreCandidate, queueCandidate, runDiscovery } from "./actions";
+import { BASE_QUERY, plannedQueries, providerStatus } from "@/lib/discovery";
+import { ignoreCandidate, queueCandidate, runDiscovery, runSweep } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Discover · Hackeral admin" };
@@ -12,7 +10,7 @@ export const metadata: Metadata = { title: "Discover · Hackeral admin" };
 export default async function DiscoverPage({
   searchParams,
 }: {
-  searchParams: Promise<{ found?: string; queued?: string; error?: string }>;
+  searchParams: Promise<{ found?: string; saved?: string; sweep?: string; queued?: string; error?: string }>;
 }) {
   const { db } = await requireAdmin();
   if (!db) return null;
@@ -27,9 +25,12 @@ export default async function DiscoverPage({
 
   const providers = providerStatus();
   const anyProvider = providers.some((p) => p.on);
+  const plan = plannedQueries();
 
   const notice = sp.found
-    ? `Found ${sp.found} candidates. Queue the ones worth extracting.`
+    ? sp.sweep
+      ? `Swept ${sp.sweep} queries: ${sp.found} results, ${sp.saved ?? 0} new. Queue the ones worth extracting.`
+      : `Found ${sp.found} candidates (${sp.saved ?? 0} new). Queue the ones worth extracting.`
     : sp.queued
       ? "Queued. Review it in the moderation queue."
       : sp.error === "providers"
@@ -43,9 +44,7 @@ export default async function DiscoverPage({
               : null;
 
   return (
-    <>
-      <SiteHeader />
-      <main className="tw-relative tw-pt-[calc(var(--nav)+72px)] tw-pb-24 md:tw-pt-[calc(var(--nav)+104px)]">
+    <div className="tw-relative">
         <div className="wrap">
           <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
             <div>
@@ -81,11 +80,59 @@ export default async function DiscoverPage({
             <input
               name="query"
               required
-              defaultValue="Nigeria hackathon 2027 applications open"
+              defaultValue={BASE_QUERY}
               className="tw-h-11 tw-flex-1 tw-rounded-full tw-border tw-border-white/[0.12] tw-bg-[#141614] tw-px-4 tw-text-sm tw-text-white placeholder:tw-text-white/30 focus:tw-outline-none"
             />
             <button className="btn btn--primary" type="submit" disabled={!anyProvider}>Search the web</button>
           </form>
+
+          <section className="tw-mt-5 tw-rounded-2xl tw-border tw-border-white/10 tw-bg-white/[0.02] tw-p-5">
+            <div className="tw-flex tw-flex-wrap tw-items-start tw-justify-between tw-gap-3">
+              <div>
+                <h2 className="tw-m-0 tw-text-lg tw-font-medium">Broad sweep</h2>
+                <p className="tw-mb-0 tw-mt-1 tw-max-w-[62ch] tw-text-sm tw-leading-relaxed tw-text-white/45">
+                  The finder asks only what is open, never which year. Run the timeless queries together, map every
+                  result, and let the directory filters pick the season.
+                </p>
+              </div>
+              <span className="tw-rounded-full tw-border tw-border-white/10 tw-px-2.5 tw-py-1 tw-font-mono tw-text-[10.5px] tw-text-white/35">
+                up to 6 queries
+              </span>
+            </div>
+
+            <form action={runSweep} className="tw-mt-4">
+              <fieldset className="tw-m-0 tw-border-0 tw-p-0">
+                <legend className="tw-sr-only">Queries to sweep</legend>
+                <div className="tw-flex tw-flex-wrap tw-gap-2">
+                  {plan.map((q) => (
+                    <label
+                      key={q.id}
+                      title={q.query}
+                      className="tw-inline-flex tw-cursor-pointer tw-items-center tw-gap-2 tw-rounded-full tw-border tw-border-white/10 tw-bg-white/[0.03] tw-px-3 tw-py-1.5 tw-text-[12.5px] tw-text-white/60 tw-transition-colors hover:tw-border-white/25 hover:tw-text-white has-[:checked]:tw-border-lime/40 has-[:checked]:tw-bg-lime/[0.08] has-[:checked]:tw-text-lime"
+                    >
+                      <input
+                        type="checkbox"
+                        name="queries"
+                        value={q.query}
+                        defaultChecked={q.group === "core" || q.group === "deadline"}
+                        className="tw-accent-lime"
+                      />
+                      {q.label}
+                      {q.group === "platform" && (
+                        <span className="tw-font-mono tw-text-[10px] tw-text-white/30">site</span>
+                      )}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="tw-mt-4 tw-flex tw-flex-wrap tw-items-center tw-gap-3">
+                <button className="btn btn--secondary" type="submit" disabled={!anyProvider}>Run sweep</button>
+                <span className="tw-text-[11.5px] tw-text-white/35">
+                  Each query bills the provider. Core and deadline are selected by default; add cities or platforms for coverage.
+                </span>
+              </div>
+            </form>
+          </section>
 
           {!anyProvider && (
             <p className="tw-mt-3 tw-text-xs tw-text-white/35">
@@ -112,6 +159,12 @@ export default async function DiscoverPage({
                     {c.snippet && (
                       <p className="tw-mb-0 tw-mt-1 tw-line-clamp-2 tw-text-xs tw-leading-relaxed tw-text-white/45">{c.snippet}</p>
                     )}
+                    {c.query && (
+                      <p className="tw-mb-0 tw-mt-1 tw-line-clamp-1 tw-font-mono tw-text-[10px] tw-text-white/30">
+                        via {c.query}
+                        {Array.isArray(c.queries) && c.queries.length > 1 ? ` +${c.queries.length - 1}` : ""}
+                      </p>
+                    )}
                     <p className="tw-mb-0 tw-mt-1 tw-break-all tw-text-[10.5px] tw-text-white/25">{c.url}</p>
                   </div>
                   <div className="tw-flex tw-flex-none tw-gap-2">
@@ -129,8 +182,6 @@ export default async function DiscoverPage({
             ))}
           </div>
         </div>
-      </main>
-      <SiteFooter compact />
-    </>
+      </div>
   );
 }

@@ -81,8 +81,9 @@ export default async function SearchPage({
                   {result.filters.city && <Chip label={result.filters.city} />}
                   {result.filters.track && <Chip label={result.filters.track} />}
                   {result.filters.format && <Chip label={result.filters.format.replace("_", " ")} />}
+                  {result.filters.year && <Chip label={String(result.filters.year)} />}
                   {result.filters.q && <Chip label={`“${result.filters.q}”`} />}
-                  {!result.filters.city && !result.filters.track && !result.filters.format && !result.filters.q && (
+                  {!result.filters.city && !result.filters.track && !result.filters.format && !result.filters.year && !result.filters.q && (
                     <span className="tw-text-sm tw-text-white/45">Everything open</span>
                   )}
                   <span className="tw-ml-auto tw-text-xs tw-text-white/35">

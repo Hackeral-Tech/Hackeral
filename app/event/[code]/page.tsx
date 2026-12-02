@@ -56,6 +56,7 @@ export default async function Page({ params }: Props) {
   if (!event) notFound();
 
   const state = eventState(event);
+  const canApply = Boolean(event.applyUrl) && ["open", "closing", "live"].includes(state.kind);
   const session = await getSession();
   const eventId = session.user ? await getEventIdByCode(code) : null;
   const saved = session.user && eventId ? await getSavedEvent(session.user.uid, eventId) : null;
@@ -220,7 +221,21 @@ export default async function Page({ params }: Props) {
                 <p className="tw-mb-5 tw-mt-2 tw-font-display tw-text-[34px] tw-font-normal tw-leading-none tw-tracking-[-0.03em]">
                   {longDate(event.deadline)}
                 </p>
-                <AddToCalendar event={event} />
+                {canApply && (
+                  <a
+                    className="btn btn--primary tw-mb-2 tw-w-full"
+                    href={event.applyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Apply with the organiser
+                    <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                      <path className="m-arrow__stem" d="M1 6h8" />
+                      <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                    </svg>
+                  </a>
+                )}
+                <AddToCalendar event={event} primary={!canApply} />
 
                 {session.user ? (
                   saved ? (
@@ -289,7 +304,9 @@ export default async function Page({ params }: Props) {
                   ))}
                 </dl>
                 <p className="tw-mb-0 tw-mt-4 tw-text-[12.5px] tw-leading-relaxed tw-text-white/45">
-                  Applications are handled by the organiser.{" "}
+                  {canApply
+                    ? "The apply link opens the organiser's own site."
+                    : "Applications are handled by the organiser."}{" "}
                   <Link
                     href={`/organisers/${event.organizer.slug}`}
                     className="tw-text-white/70 tw-underline tw-underline-offset-2 hover:tw-text-lime"

@@ -2,8 +2,6 @@ export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import SiteHeader from "@/app/components/SiteHeader";
-import SiteFooter from "@/app/components/SiteFooter";
 import { requireSession } from "@/lib/auth";
 import { listEvents } from "@/lib/db";
 import { createDraft } from "../../actions";
@@ -26,9 +24,7 @@ export default async function NewDraftPage({
   const events = await listEvents();
 
   return (
-    <>
-      <SiteHeader />
-      <main className="tw-relative tw-pt-[calc(var(--nav)+72px)] tw-pb-24 md:tw-pt-[calc(var(--nav)+104px)]">
+    <div className="tw-relative">
         <div className="wrap">
           <div className="tw-mx-auto tw-w-full tw-max-w-[720px]">
             <Link href="/dashboard/drafts" className="tw-text-[13px] tw-text-white/45 hover:tw-text-lime">
@@ -103,8 +99,6 @@ export default async function NewDraftPage({
             </form>
           </div>
         </div>
-      </main>
-      <SiteFooter compact />
-    </>
+      </div>
   );
 }

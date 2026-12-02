@@ -34,6 +34,7 @@ export type Hackathon = {
   eligibility: string;
   organizer: Organizer;
   schedule: ScheduleDay[];
+  applyUrl?: string;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

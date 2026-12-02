@@ -1,5 +1,9 @@
 /* Discovery: find candidate URLs with an AI search API.
-   Providers return pages; extraction still happens in lib/ingest.ts and a human approves. */
+   Providers return pages; extraction still happens in lib/ingest.ts and a human approves.
+
+   Discovery is deliberately year-agnostic. A query pinned to "2027" finds nothing today and
+   misses calls already open for the current season. The year belongs to the directory filters,
+   not to the finder: the finder asks one timeless question — what is open in Nigeria right now? */
 
 export type Candidate = {
   url: string;
@@ -7,7 +11,10 @@ export type Candidate = {
   snippet: string;
   provider: "exa" | "tavily" | "firecrawl" | "brave";
   publishedAt?: string | null;
+  score?: number;
 };
+
+export type SweepCandidate = Candidate & { hits: number; queries: string[] };
 
 const PROVIDERS = ["exa", "tavily", "firecrawl", "brave"] as const;
 
@@ -123,6 +130,54 @@ async function brave(query: string): Promise<Candidate[]> {
 
 const runners = { exa, tavily, firecrawl, brave };
 
+/* Discovery asks "what is open", not "what happens in 2027". Strip any year that slips into a
+   query so a saved search cannot quietly narrow the sweep to an empty season. */
+const YEAR = /\b(?:19|20)\d{2}\b/g;
+
+export function withoutYears(query: string) {
+  return query.replace(YEAR, " ").replace(/\s+/g, " ").trim();
+}
+
+export const BASE_QUERY = "Nigeria hackathon applications open";
+
+export type PlannedQuery = {
+  id: string;
+  label: string;
+  query: string;
+  group: "core" | "deadline" | "city" | "platform";
+};
+
+const CITIES = ["Lagos", "Abuja", "Kano", "Port Harcourt", "Ibadan", "Enugu", "Remote"];
+
+const PLATFORMS = [
+  { id: "luma", label: "Luma", query: "site:lu.ma hackathon Nigeria" },
+  { id: "eventbrite", label: "Eventbrite", query: "site:eventbrite.com hackathon Nigeria" },
+  { id: "devpost", label: "Devpost", query: "site:devpost.com Nigeria hackathon" },
+  { id: "devfolio", label: "Devfolio", query: "site:devfolio.co Nigeria hackathon" },
+  { id: "gdg", label: "GDG", query: "site:gdg.community.dev Lagos hackathon" },
+];
+
+/** The sweep: a core query, the deadline phrasing and per-city / per-platform variants.
+ *  All of them are timeless; the week, month and year are applied at display time. */
+export function plannedQueries(): PlannedQuery[] {
+  const planned: PlannedQuery[] = [
+    { id: "core", label: "Anywhere in Nigeria", query: BASE_QUERY, group: "core" },
+    { id: "deadline", label: "Closing soon", query: 'hackathon Nigeria "applications close"', group: "deadline" },
+  ];
+  for (const city of CITIES) {
+    planned.push({
+      id: `city-${city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      label: city,
+      query: `hackathon ${city} applications open`,
+      group: "city",
+    });
+  }
+  for (const platform of PLATFORMS) {
+    planned.push({ id: `site-${platform.id}`, label: platform.label, query: platform.query, group: "platform" });
+  }
+  return planned;
+}
+
 const AUTHORITY: Record<string, number> = {
   "lu.ma": 0.4,
   "luma.com": 0.4,
@@ -152,7 +207,8 @@ function authority(url: string) {
   }
 }
 
-export async function discover(query: string): Promise<Candidate[]> {
+/** Ask every configured provider one query and merge by canonical URL. */
+async function collect(query: string): Promise<Array<Candidate & { hits: number }>> {
   const enabled = PROVIDERS.filter((p) => providerStatus().find((s) => s.id === p)?.on);
   if (!enabled.length) return [];
 
@@ -169,12 +225,48 @@ export async function discover(query: string): Promise<Candidate[]> {
     }
   }
 
-  return [...byUrl.values()]
+  return [...byUrl.values()];
+}
+
+function rank(candidates: Array<Candidate & { hits: number }>) {
+  return candidates
     .map((c) => {
       const text = `${c.title} ${c.snippet}`.toLowerCase();
       const keyword = text.includes("hackathon") || text.includes("hack") ? 0.12 : 0;
       return { ...c, score: Math.min(1, authority(c.url) + keyword + (c.hits - 1) * 0.05) };
     })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 30);
+    .sort((a, b) => b.score - a.score);
+}
+
+export async function discover(query: string): Promise<Candidate[]> {
+  const clean = withoutYears(query);
+  if (clean.length < 3) return [];
+  return rank(await collect(clean)).slice(0, 30);
+}
+
+/** Run several timeless queries in one pass, merge, and remember which query found what.
+ *  This is what "find every open hackathon, map it, filter later" looks like in code. */
+export async function discoverMany(queries: string[], maxQueries = 6): Promise<SweepCandidate[]> {
+  const picked = [...new Set(queries.map(withoutYears).filter((q) => q.length >= 3))].slice(0, maxQueries);
+  if (!picked.length) return [];
+
+  const batches = await Promise.allSettled(picked.map((q) => collect(q)));
+  const byUrl = new Map<string, SweepCandidate>();
+
+  batches.forEach((batch, index) => {
+    if (batch.status !== "fulfilled") return;
+    const query = picked[index];
+    for (const candidate of batch.value) {
+      const found = byUrl.get(candidate.url);
+      if (found) {
+        found.hits += 1;
+        if (!found.queries.includes(query)) found.queries.push(query);
+        if (!found.snippet && candidate.snippet) found.snippet = candidate.snippet;
+      } else {
+        byUrl.set(candidate.url, { ...candidate, hits: 1, queries: [query] });
+      }
+    }
+  });
+
+  return rank([...byUrl.values()]).slice(0, 60) as SweepCandidate[];
 }

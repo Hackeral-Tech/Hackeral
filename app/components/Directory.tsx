@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Hackathon } from "@/lib/events";
+import { Hackathon, eventState } from "@/lib/events";
 import EventRow from "./EventRow";
+
+const OPEN_STATES = new Set(["open", "closing", "live"]);
 
 const selectClass =
   "tw-h-11 tw-w-full tw-appearance-none tw-rounded-full tw-border tw-border-white/10 tw-bg-[#141614] tw-pl-4 tw-pr-9 tw-text-sm tw-text-white/80 tw-transition-colors hover:tw-border-white/25 focus:tw-border-white/40 focus:tw-outline-none";
@@ -56,15 +58,29 @@ export default function Directory({
   const [city, setCity] = useState("All");
   const [track, setTrack] = useState("All");
   const [format, setFormat] = useState("All");
+  const [year, setYear] = useState("All");
+  const [status, setStatus] = useState("Applications open");
 
   const tracks = useMemo(
     () => curated ?? Array.from(new Set(events.flatMap((e) => e.tracks))).sort(),
     [events, curated],
   );
 
+  /* The season is read from the listings, never assumed. A 2027 call and a 2026 call
+     coexist; the filter decides which one the builder wants to see. */
+  const years = useMemo(
+    () => Array.from(new Set(events.map((e) => e.start.slice(0, 4)))).sort(),
+    [events],
+  );
+
   const term = q.trim().toLowerCase();
   const shown = events
     .filter((e) => {
+      const kind = eventState(e).kind;
+      if (status === "Applications open" && !OPEN_STATES.has(kind)) return false;
+      if (status === "Closed" && kind !== "closed") return false;
+      if (status === "Finished" && kind !== "finished") return false;
+      if (year !== "All" && !e.start.startsWith(year)) return false;
       if (city !== "All" && e.city !== city) return false;
       if (track !== "All" && !e.tracks.includes(track)) return false;
       if (format !== "All" && e.format !== format) return false;
@@ -85,13 +101,15 @@ export default function Directory({
     })
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
 
-  const active = q !== "" || city !== "All" || track !== "All" || format !== "All";
+  const active = q !== "" || city !== "All" || track !== "All" || format !== "All" || year !== "All" || status !== "Applications open";
 
   const clear = () => {
     setQ("");
     setCity("All");
     setTrack("All");
     setFormat("All");
+    setYear("All");
+    setStatus("Applications open");
   };
 
   return (
@@ -143,9 +161,25 @@ export default function Directory({
             options={["In person", "Remote", "Hybrid"]}
             width="tw-w-[150px]"
           />
+          <Select
+            label="Filter by year"
+            allLabel="All years"
+            value={year}
+            onChange={setYear}
+            options={years}
+            width="tw-w-[130px]"
+          />
+          <Select
+            label="Filter by status"
+            allLabel="All statuses"
+            value={status}
+            onChange={setStatus}
+            options={["Applications open", "Closed", "Finished"]}
+            width="tw-w-[180px]"
+          />
 
           <span aria-live="polite" className="tw-ml-1 tw-text-xs tw-text-white/45">
-            {shown.length} open
+            {shown.length} {status === "Applications open" ? "open" : "shown"}
           </span>
           {active && (
             <button

@@ -55,7 +55,7 @@ function Columns() {
 function Legal() {
   return (
     <div className="footer__legal">
-      <span>&copy; 2027 Hackeral</span>
+      <span>&copy; {new Date().getFullYear()} Hackeral</span>
       <div className="socials" />
     </div>
   );

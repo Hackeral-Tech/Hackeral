@@ -75,6 +75,7 @@ export async function createEventFromApproval(input: NewEvent) {
     start: input.start,
     end: input.end,
     deadline: input.deadline,
+    year: Number(input.start.slice(0, 4)),
     prize: input.prize || "Prize on request",
     teamSize: `${teamMin}–${teamMax}`,
     tracks: input.tracks.length ? input.tracks : ["Open"],

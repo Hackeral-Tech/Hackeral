@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import SiteHeader from "@/app/components/SiteHeader";
-import SiteFooter from "@/app/components/SiteFooter";
 import { requireSession } from "@/lib/auth";
 import { getDraft } from "@/lib/db";
 import { deleteDraft, draftWithAi, updateDraft } from "../../actions";
@@ -30,9 +28,7 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
   }
 
   return (
-    <>
-      <SiteHeader />
-      <main className="tw-relative tw-pt-[calc(var(--nav)+72px)] tw-pb-24 md:tw-pt-[calc(var(--nav)+104px)]">
+    <div className="tw-relative">
         <div className="wrap">
           <div className="tw-mx-auto tw-w-full tw-max-w-[760px]">
             <Link href="/dashboard/drafts" className="tw-text-[13px] tw-text-white/45 hover:tw-text-lime">
@@ -135,8 +131,6 @@ export default async function DraftPage({ params }: { params: Promise<{ id: stri
             </form>
           </div>
         </div>
-      </main>
-      <SiteFooter compact />
-    </>
+      </div>
   );
 }
