@@ -6,7 +6,7 @@ import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
 import HeroAtmosphere from "./components/HeroAtmosphere";
 import { listEvents } from "@/lib/db";
-import { parts, shortDate } from "@/lib/events";
+import { eventState, parts, shortDate } from "@/lib/events";
 
 const faqs = [
   { q: "Who can enter?", a: "Students, graduates and self-taught builders. Each call lists who is eligible." },
@@ -20,20 +20,22 @@ const faqs = [
 const monthDays = Array.from({ length: 28 }, (_, i) => i + 1);
 
 export default async function Page() {
-  const calls = (await listEvents()).map((event) => {
-    const start = parts(event.start);
-    return {
-      code: event.code,
-      year: Number(event.start.slice(0, 4)),
-      day: start.d,
-      month: start.m,
-      name: event.title,
-      city: event.city,
-      meta: `${event.format} \u00b7 Teams of ${event.teamSize}`,
-      track: event.tracks[0],
-      closes: `Closes ${shortDate(event.deadline)}`,
-    };
-  });
+  const calls = (await listEvents())
+    .filter((event) => ["open", "closing", "live"].includes(eventState(event).kind))
+    .map((event) => {
+      const start = parts(event.start);
+      return {
+        code: event.code,
+        year: Number(event.start.slice(0, 4)),
+        day: start.d,
+        month: start.m,
+        name: event.title,
+        city: event.city,
+        meta: `${event.format} \u00b7 Teams of ${event.teamSize}`,
+        track: event.tracks[0],
+        closes: `Closes ${shortDate(event.deadline)}`,
+      };
+    });
 
   /* The season is read from the listings, never assumed. One year is a season;
      two or more become a span, the way organisers talk about them. */
