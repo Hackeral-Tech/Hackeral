@@ -162,7 +162,7 @@ Firebase Auth sends verification and reset emails from its own domain. Customize
 1. Create an account at **https://www.backblaze.com/cloud-storage**.
 2. **B2 Cloud Storage → Buckets → Create a Bucket**:
    - Name: `hackeral-images`
-   - Files: **Public** (so `coverUrl` images load)
+   - Files: **Public** if your card can take the $1 verification (credited), or **Private** to avoid paying — private images are served through `/api/images/...`.
    - Encryption: optional
 3. **Application Keys → Add a New Application Key**:
    - Name: `hackeral-vercel`
@@ -201,6 +201,7 @@ B2_BUCKET=hackeral-images
 B2_KEY_ID=
 B2_APP_KEY=
 B2_PUBLIC_URL=https://f004.backblazeb2.com/file/hackeral-images
+B2_PRIVATE=false        # true for a private bucket with signed image URLs
 ```
 
 The endpoint region must match the bucket (`us-west-004`, `eu-central-003`, etc. — see bucket details). `B2_PUBLIC_URL` must include `/file/<bucket>`.
