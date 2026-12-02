@@ -52,6 +52,70 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [lastUsed, setLastUsed] = useState<"google" | "github" | "password" | null>(null);
+  const [handle, setHandle] = useState("");
+  const [handleStatus, setHandleStatus] = useState<
+    "idle" | "checking" | "ok" | "taken" | "reserved" | "invalid"
+  >("idle");
+  const [handleNote, setHandleNote] = useState<string | null>(null);
+
+  /* Ask the server whether the username is free, once typing pauses. */
+  useEffect(() => {
+    if (mode !== "signup") return;
+    const candidate = handle.trim().toLowerCase();
+
+    if (!candidate) {
+      setHandleStatus("idle");
+      setHandleNote(null);
+      return;
+    }
+    if (!/^[a-z0-9][a-z0-9-]{2,23}$/.test(candidate)) {
+      setHandleStatus("invalid");
+      setHandleNote("3–24 characters: letters, numbers and hyphens, starting with a letter or number.");
+      return;
+    }
+
+    let cancelled = false;
+    setHandleStatus("checking");
+    setHandleNote(null);
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/handles/available/?handle=${encodeURIComponent(candidate)}`, {
+          cache: "no-store",
+        });
+        if (cancelled) return;
+        if (!res.ok) {
+          setHandleStatus("idle");
+          return;
+        }
+        const body = (await res.json()) as { available?: boolean; reason?: string };
+        if (cancelled) return;
+        if (body.available) {
+          setHandleStatus("ok");
+          setHandleNote(null);
+        } else if (body.reason === "reserved") {
+          setHandleStatus("reserved");
+          setHandleNote("That username is reserved. Pick another.");
+        } else if (body.reason === "taken") {
+          setHandleStatus("taken");
+          setHandleNote("That username is already taken.");
+        } else if (body.reason === "unavailable") {
+          setHandleStatus("idle");
+          setHandleNote("Could not check that username just now. Try again.");
+        } else {
+          setHandleStatus("invalid");
+          setHandleNote("Pick a valid username.");
+        }
+      } catch {
+        if (!cancelled) setHandleStatus("idle");
+      }
+    }, 450);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [handle, mode]);
 
   useEffect(() => {
     setAuth(getFirebaseAuth());
@@ -81,18 +145,29 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       : "Signed in, but the session could not start. Check the Firebase service account.";
   };
 
-  const finish = async (user: User, destination = next, method?: "google" | "github" | "password") => {
+  const finish = async (
+    user: User,
+    destination = next,
+    method?: "google" | "github" | "password",
+    handleToClaim?: string,
+  ) => {
     const res = await fetch("/api/auth/session/", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ idToken: await user.getIdToken(true) }),
+      body: JSON.stringify({
+        idToken: await user.getIdToken(true),
+        ...(handleToClaim ? { handle: handleToClaim } : {}),
+      }),
     });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error ?? "session");
     }
+    const body = (await res.json().catch(() => ({}))) as { handleRejected?: string | null };
     if (method) remember(method);
-    router.push(destination);
+    /* The name was free seconds ago but someone else claimed it first. The account exists,
+     * so send them to settings where they can pick another. */
+    router.push(body.handleRejected ? "/dashboard/settings?error=taken" : destination);
     router.refresh();
   };
 
@@ -126,7 +201,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
         const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name.trim()) await updateProfile(result.user, { displayName: name.trim() });
         await sendEmailVerification(result.user).catch(() => undefined);
-        await finish(result.user, "/verify-email", "password");
+        await finish(result.user, "/verify-email", "password", handle.trim().toLowerCase());
       } else {
         const result = await signInWithEmailAndPassword(auth, email.trim(), password);
         await finish(result.user, next, "password");
@@ -155,6 +230,20 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       setBusy(false);
     }
   };
+
+  const handleBorder =
+    handleStatus === "ok"
+      ? "tw-border-lime/45"
+      : handleStatus === "taken" || handleStatus === "reserved" || handleStatus === "invalid"
+        ? "tw-border-[#f28b82]/45"
+        : "tw-border-white/[0.12]";
+  const handleNoteTone =
+    handleStatus === "ok"
+      ? "tw-text-lime"
+      : handleStatus === "taken" || handleStatus === "reserved" || handleStatus === "invalid"
+        ? "tw-text-[#f28b82]"
+        : "tw-text-white/35";
+  const handleMessage = handleStatus === "checking" ? "Checking availability…" : handleNote;
 
   if (!firebaseConfigured) {
     return (
@@ -240,6 +329,35 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
             />
           </label>
         )}
+        {mode === "signup" && (
+          <label className="tw-grid tw-gap-1.5 tw-text-[13px] tw-font-medium tw-text-white/70">
+            Username
+            <span
+              className={`tw-flex tw-h-12 tw-items-center tw-rounded-xl tw-border tw-bg-[#141614] tw-pl-4 ${handleBorder}`}
+            >
+              <span className="tw-font-mono tw-text-[13px] tw-text-white/30">/u/</span>
+              <input
+                type="text"
+                name="handle"
+                required
+                autoComplete="username"
+                spellCheck={false}
+                pattern="[a-z0-9][a-z0-9-]{2,23}"
+                maxLength={24}
+                value={handle}
+                onChange={(event) => setHandle(event.target.value.toLowerCase().replace(/\s+/g, ""))}
+                placeholder="yourname"
+                className="tw-h-full tw-w-full tw-border-0 tw-bg-transparent tw-px-1 tw-text-[15px] tw-font-normal tw-text-white placeholder:tw-text-white/30 focus:tw-outline-none"
+              />
+              {handleStatus === "ok" && (
+                <span className="tw-flex-none tw-pr-4 tw-text-[11px] tw-text-lime">available</span>
+              )}
+            </span>
+            <span className={`tw-text-[11.5px] tw-font-normal ${handleNoteTone}`}>
+              {handleMessage ?? "Yours alone, like GitHub — it becomes your public profile."}
+            </span>
+          </label>
+        )}
         <label className="tw-grid tw-gap-1.5 tw-text-[13px] tw-font-medium tw-text-white/70">
           Email
           <input
@@ -273,7 +391,11 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
           />
         </label>
 
-        <button className="btn btn--primary tw-mt-1 tw-w-full" type="submit" disabled={busy || !auth}>
+        <button
+          className="btn btn--primary tw-mt-1 tw-w-full"
+          type="submit"
+          disabled={busy || !auth || (mode === "signup" && handleStatus !== "ok")}
+        >
           {busy ? "Working…" : mode === "signup" ? "Create account" : "Sign in"}
         </button>
       </form>

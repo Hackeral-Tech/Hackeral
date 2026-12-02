@@ -156,11 +156,11 @@ real date or an `http(s)` URL.
 
 | Module | Critical | Blocks on | Notes |
 |---|---|---|---|
-| `authenticity` | yes | source unreachable, no organiser, quoted evidence not on the page | credibility from the trusted-domain list, independent corroboration, `.gov.ng`/`.edu.ng` |
-| `relevance` | yes | no competition, no merit-based reward, webinar/course/job/conference-only | a conference is only relevant if it also runs a competition with an award |
+| `authenticity` | yes | source unreachable, quoted evidence not on the page | a missing organiser is **quarantine**, not rejection: the name is often only in the page furniture, so that is a gap in our extraction as often as a red flag. Credibility comes from the trusted-domain list, independent corroboration and `.gov.ng`/`.edu.ng` |
+| `relevance` | yes | no competition, no merit-based reward, webinar/course/job/conference-only | an exclusion only disqualifies when the page does **not** also read like a competition, so a hackathon that mentions a prep webinar (or says “of course”) still passes. A conference is only relevant if it also runs a competition with an award |
 | `application` | yes | dead link (404/410), unsafe URL, no URL | 403/429/5xx is a warning (site blocking robots ≠ broken); redirects off-domain are checked |
 | `deadline` | yes | expired, opens-after-closes, unreadable date | missing deadline is a warning, not a failure |
-| `location` | yes | not in Nigeria and not open to Nigerians, no place for a physical event | a venue is only used when the page states it; the organiser's city is never used as the venue |
+| `location` | yes | not in Nigeria and not open to Nigerians | an in-person call with no city is **quarantine** (we cannot tell), while a call demonstrably held abroad is a rejection. A venue is only used when the page states it — the organiser's city is never used as the venue |
 | `prize` | no | — | amount must appear in the page text; non-monetary awards are legitimate |
 | `image` | no | — | Gemini vision compares flyer to announcement; a missing flyer never blocks publishing |
 | `duplicate` | yes | same apply URL, same source, same title+dates, or ≥82% title similarity | merges corroborating sources onto the existing listing |
@@ -425,3 +425,42 @@ and check the candidate's version history. The same behaviour is covered determi
   seed events and falls back to the site-wide `/og.jpg` otherwise. `scripts/make-og.py` writes
   those static cards; a per-event card for engine publishes needs a request-time image route
   (Vercel's filesystem is read-only), which is not built.
+
+---
+
+## 12. Diagnosing an empty directory
+
+`GET /api/health` answers "why is nothing published" from the deployment itself, without a
+log reader:
+
+```json
+{
+  "engine": {
+    "exa": true,
+    "gemini": true,
+    "cronSecret": true,
+    "publishedEvents": 0,
+    "candidates": { "discovered": 12, "quarantined": 9, "rejected": 3 },
+    "recentRejections": [{ "url": "…", "reason": "Applications closed 10 day(s) ago…", "score": 61 }],
+    "lastRuns": [{ "kind": "discover", "at": "…", "status": "ok", "counters": { "newCandidates": 12 } }]
+  }
+}
+```
+
+Read it in this order:
+
+1. **`exa` / `gemini` false** — the run cannot start. The key is missing from this
+   environment (Production vs Preview are separate).
+2. **`lastRuns` empty** — the engine has never run here. Trigger it from
+   `/admin/engine` → "Run engine now", or wait for the daily Vercel cron / the GitHub
+   Actions schedule.
+3. **`candidates.discovered` high, everything else 0** — discovery works, processing does
+   not. Extraction usually runs out of budget or the Gemini call is failing.
+4. **`candidates.quarantined` high** — the engine is working and holding back calls it could
+   not fully verify. Open "Needs attention", read the evidence, publish by hand, or lower the
+   publish threshold.
+5. **`recentRejections`** — the exact reason per URL. These are the cases the engine is
+   confident about.
+
+The engine overview in `/admin/engine` shows the same picture with the cause named, so the
+founder never has to guess.

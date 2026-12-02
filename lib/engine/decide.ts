@@ -12,12 +12,15 @@
 import type { DecisionRecord, EngineConfig, VerificationModule } from "./types";
 
 /** Critical failures that mean "we could not establish this", not "this is bad". These
- *  quarantine: a dead link today may be a deploy in progress, and a page that 503s is not
- *  evidence of fraud. */
+ *  quarantine: a dead link today may be a deploy in progress, a page that 503s is not
+ *  evidence of fraud, and a page that never names its organiser is a gap in our extraction
+ *  as often as it is a red flag. */
 export const UNCERTAIN_CODES = new Set([
   "authenticity.source_unavailable",
   "authenticity.source_error",
   "authenticity.source_thin",
+  "authenticity.organiser_missing",
+  "location.no_place",
   "application.unreachable",
   "application.blocked",
   "application.server_error",
@@ -26,7 +29,7 @@ export const UNCERTAIN_CODES = new Set([
   "deadline.missing",
 ]);
 
-/** Findings that are decisive on their own. */
+/** Findings that are decisive on their own: the page itself establishes the problem. */
 export const DECISIVE_CODES = new Set([
   "duplicate.certain",
   "duplicate.likely",
@@ -37,8 +40,6 @@ export const DECISIVE_CODES = new Set([
   "relevance.conference_only",
   "relevance.excluded_kind",
   "location.not_nigerian",
-  "location.no_place",
-  "authenticity.organiser_missing",
   "authenticity.evidence_ungrounded",
   "application.dead_link",
   "application.no_url",

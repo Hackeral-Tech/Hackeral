@@ -20,15 +20,21 @@ const REWARD_SIGNALS: Array<{ pattern: RegExp; weight: number; label: string }> 
   { pattern: /\bjudg(e|es|ing)\b|\bshortlist|\bdemo day\b/i, weight: 1, label: "judging" },
 ];
 
-/** Things that are not competitions, even when they call themselves a challenge. */
+/** Things that are not competitions, even when they call themselves a challenge.
+ *  Matched loosely, judged carefully: these words also appear on plenty of legitimate
+ *  hackathon pages ("of course", "we run a prep webinar"). */
 const EXCLUSIONS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /\bwebinar\b/i, label: "a webinar" },
-  { pattern: /\b(online )?course\b|\bcurriculum\b|\blessons?\b/i, label: "a course" },
+  {
+    pattern:
+      /\b(online|video|training|crash)\s+course\b|\bcurriculum\b|\bsyllabus\b|\benrol(l)?\b|\benrolment\b|\bcertificate of completion\b/i,
+    label: "a course",
+  },
   { pattern: /\bbootcamp\b|\btraining (programme|program)\b/i, label: "a training programme" },
   { pattern: /\bjob (opening|vacancy|advert)\b|\bwe are hiring\b|\bsalary\b|\bfull.time role\b/i, label: "a job advertisement" },
   { pattern: /\bmeetup\b|\bcommunity hangout\b|\bnetworking (event|mixer)\b/i, label: "a meetup" },
   { pattern: /\bsummit\b|\bconference\b/i, label: "a conference" },
-  { pattern: /\b(sale|discount|promo code|giveaway)\b/i, label: "a promotion" },
+  { pattern: /\b(discount code|promo code|giveaway|flash sale)\b/i, label: "a promotion" },
 ];
 
 /** Words that only make sense if something is being submitted and judged. */
@@ -74,21 +80,32 @@ export function verifyRelevance(ctx: VerifyContext): VerificationModule {
     );
   }
 
-  /* A conference is only relevant when it also runs a competition with a reward. */
+  /* Whether the page reads like a competition at all. An exclusion only disqualifies when
+   * this is false: a hackathon that mentions a prep webinar is still a hackathon. */
+  const dominantCompetition = competitionSignals >= 2 || rewardWeight >= 3 || Boolean(explicitPrize);
+
+  /* A conference is only relevant when it also runs a competition with an award. */
   const looksLikeConference = exclusions.some((entry) => entry.label === "a conference");
-  if (looksLikeConference && rewardWeight < 3 && !explicitPrize) {
+  if (looksLikeConference && !dominantCompetition) {
     findings.push(
       finding("relevance.conference_only", "fail", "This reads as a conference without a competitive award."),
     );
   }
 
-  for (const exclusion of exclusions) {
-    if (exclusion.label === "a conference") continue;
-    if (exclusion.label === "a meetup" && competitionSignals >= 3) continue;
+  const disqualifying = exclusions.filter((entry) => {
+    if (entry.label === "a conference") return false;
+    if (entry.label === "a meetup" && competitionSignals >= 3) return false;
+    return true;
+  });
+
+  if (disqualifying.length && !dominantCompetition) {
     findings.push(
-      finding("relevance.excluded_kind", "fail", `This page is ${exclusion.label}, not a competitive opportunity.`),
+      finding(
+        "relevance.excluded_kind",
+        "fail",
+        `This page is ${disqualifying[0].label}, not a competitive opportunity.`,
+      ),
     );
-    break;
   }
 
   if (!namedType) {
@@ -102,7 +119,7 @@ export function verifyRelevance(ctx: VerifyContext): VerificationModule {
   const hasFail = findings.some((item) => item.status === "fail");
   const rewardScore = Math.min(1, rewardWeight / 6);
   const competitionScore = Math.min(1, competitionSignals / 4);
-  const cleanScore = exclusions.length === 0 ? 1 : hasFail ? 0.1 : 0.6;
+  const cleanScore = exclusions.length === 0 ? 1 : dominantCompetition ? 0.9 : 0.1;
 
   return moduleResult({
     id: "relevance",

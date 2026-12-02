@@ -1,10 +1,4 @@
-import {
-  cities as seedCities,
-  events as seedEvents,
-  organizers as seedOrganizers,
-  type Hackathon,
-  type Organizer,
-} from "./events";
+import type { Hackathon, Organizer } from "./events";
 import { adminDb } from "./firebase/admin";
 
 export type City = { slug: string; name: string; state: string };
@@ -21,8 +15,6 @@ export type Draft = {
   updatedAt: string;
 };
 export type PrepTask = { id: string; eventId: string; label: string; done: boolean; position: number };
-
-const seedAllowed = () => process.env.NODE_ENV !== "production";
 
 export const slugify = (value: string) =>
   value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -59,16 +51,16 @@ export function mapEventDoc(id: string, data: any): Hackathon {
 
 export async function listEvents(): Promise<Hackathon[]> {
   const db = adminDb();
-  if (!db) return seedAllowed() ? seedEvents : [];
+  if (!db) return [];
 
   try {
     const snap = await db.collection("events").where("status", "==", "published").get();
-    if (snap.empty) return seedAllowed() ? seedEvents : [];
+    if (snap.empty) return [];
     return snap.docs
       .map((doc) => mapEventDoc(doc.id, doc.data()))
       .sort((a, b) => a.deadline.localeCompare(b.deadline));
   } catch {
-    return seedAllowed() ? seedEvents : [];
+    return [];
   }
 }
 
@@ -87,7 +79,7 @@ export async function getEventByCode(code: string): Promise<Hackathon | undefine
       /* fall through */
     }
   }
-  return seedAllowed() ? seedEvents.find((e) => e.code === code) : undefined;
+  return undefined;
 }
 
 export async function getEventIdByCode(code: string): Promise<string | null> {
@@ -103,7 +95,7 @@ export async function listCities(): Promise<City[]> {
   for (const e of events) {
     if (!seen.has(e.citySlug)) seen.set(e.citySlug, { slug: e.citySlug, name: e.city, state: e.state });
   }
-  if (!seen.size) return seedAllowed() ? seedCities : [];
+  if (!seen.size) return [];
   return [...seen.values()];
 }
 
@@ -115,7 +107,7 @@ export async function listOrganizers(): Promise<Organizer[]> {
   const events = await listEvents();
   const seen = new Map<string, Organizer>();
   for (const e of events) seen.set(e.organizer.slug, e.organizer);
-  if (!seen.size) return seedAllowed() ? seedOrganizers : [];
+  if (!seen.size) return [];
   return [...seen.values()];
 }
 

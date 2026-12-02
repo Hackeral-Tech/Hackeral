@@ -81,6 +81,11 @@ export class FakeDocRef {
     return this.set(data, { merge: true });
   }
 
+  async delete() {
+    this.db.docs.delete(this.key);
+    return this;
+  }
+
   collection(name: string) {
     return new FakeCollection(this.db, [...this.path, name]);
   }
@@ -200,12 +205,19 @@ export class FakeFirestore {
     };
   }
 
-  async runTransaction<T>(fn: (tx: { get: (ref: FakeDocRef) => Promise<any>; set: (ref: FakeDocRef, data: Doc, options?: { merge?: boolean }) => void }) => Promise<T>): Promise<T> {
+  async runTransaction<T>(fn: (tx: {
+    get: (ref: FakeDocRef) => Promise<any>;
+    set: (ref: FakeDocRef, data: Doc, options?: { merge?: boolean }) => void;
+    delete: (ref: FakeDocRef) => void;
+  }) => Promise<T>): Promise<T> {
     return fn({
       get: (ref) => ref.get(),
       set: (ref, data, options) => {
         // Mutations are applied after the callback, like Firestore's read-then-write model.
         void ref.set(data, options);
+      },
+      delete: (ref) => {
+        void ref.delete();
       },
     });
   }

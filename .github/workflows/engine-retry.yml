@@ -27,10 +27,10 @@ jobs:
             echo "CRON_SECRET secret is not set; refusing to call a protected endpoint."
             exit 1
           fi
-          curl --fail-with-body --silent --show-error \
+          curl -L --fail-with-body --silent --show-error \
             --max-time 55 \
             -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${SITE_URL}/api/engine/retry?limit=8"
+            "${SITE_URL}/api/engine/retry/?limit=8"
 
       - name: Refresh closing-soon state
         env:
@@ -38,7 +38,7 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || 'https://hackeral.tech' }}
         run: |
           set -euo pipefail
-          curl --fail-with-body --silent --show-error \
+          curl -L --fail-with-body --silent --show-error \
             --max-time 55 \
             -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${SITE_URL}/api/engine/closing-soon"
+            "${SITE_URL}/api/engine/closing-soon/"

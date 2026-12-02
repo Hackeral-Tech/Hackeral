@@ -55,6 +55,93 @@ export function isReservedHandle(handle: string) {
   return RESERVED.has(handle);
 }
 
+/** Usernames are case-insensitive, like GitHub: "@Abdul" and "@abdul" are one account. */
+export function normalizeHandle(raw: string) {
+  return String(raw ?? "").trim().toLowerCase().replace(/^@+/, "");
+}
+
+export type HandleClaim =
+  | { ok: true; handle: string }
+  | { ok: false; reason: "invalid" | "reserved" | "taken" | "unavailable" };
+
+export type HandleAvailability = {
+  handle: string;
+  available: boolean;
+  reason?: "invalid" | "reserved" | "taken" | "unavailable";
+};
+
+/**
+ * Can this username be taken by `uid`?
+ *
+ * Two sources of truth are consulted because accounts existed before reservations did: the
+ * `handles/{handle}` document (fast, authoritative for new claims) and a lookup on
+ * `profiles.handle` for legacy accounts that own a handle without a reservation.
+ */
+export async function isHandleAvailable(raw: string, uid?: string): Promise<HandleAvailability> {
+  const handle = normalizeHandle(raw);
+  if (!HANDLE_RE.test(handle)) return { handle, available: false, reason: "invalid" };
+  if (isReservedHandle(handle)) return { handle, available: false, reason: "reserved" };
+
+  const db = adminDb();
+  if (!db) return { handle, available: false, reason: "unavailable" };
+
+  const reservation = await db.collection("handles").doc(handle).get().catch(() => null);
+  if (reservation?.exists) {
+    const owner = String(reservation.data()?.uid ?? "");
+    return owner === uid && uid ? { handle, available: true } : { handle, available: false, reason: "taken" };
+  }
+
+  const legacy = await db.collection("profiles").where("handle", "==", handle).limit(1).get().catch(() => null);
+  if (legacy && !legacy.empty && legacy.docs[0].id !== uid) {
+    return { handle, available: false, reason: "taken" };
+  }
+
+  return { handle, available: true };
+}
+
+/**
+ * Claim a username for an account, atomically.
+ *
+ * The reservation document is the lock: two people racing for "@tobi" cannot both win,
+ * because the transaction reads and writes the same document. The old handle is released
+ * in the same transaction, so a rename never leaves a username permanently burned.
+ */
+export async function claimHandle(uid: string, raw: string): Promise<HandleClaim> {
+  const check = await isHandleAvailable(raw, uid);
+  if (!check.available) return { ok: false, reason: check.reason ?? "taken" };
+  if (!uid) return { ok: false, reason: "unavailable" };
+
+  const db = adminDb();
+  if (!db) return { ok: false, reason: "unavailable" };
+  const handle = check.handle;
+
+  try {
+    return await db.runTransaction(async (tx) => {
+      const handleRef = db.collection("handles").doc(handle);
+      const profileRef = db.collection("profiles").doc(uid);
+      const handleSnap = await tx.get(handleRef);
+      const profileSnap = await tx.get(profileRef);
+
+      if (handleSnap.exists && String(handleSnap.data()?.uid ?? "") !== uid) {
+        return { ok: false as const, reason: "taken" as const };
+      }
+
+      const previous = profileSnap.exists ? String(profileSnap.data()?.handle ?? "") : "";
+      if (previous && previous !== handle) {
+        const previousRef = db.collection("handles").doc(previous);
+        const previousSnap = await tx.get(previousRef);
+        if (previousSnap.exists && String(previousSnap.data()?.uid ?? "") === uid) tx.delete(previousRef);
+      }
+
+      tx.set(handleRef, { uid, at: new Date().toISOString() });
+      tx.set(profileRef, { handle, updatedAt: new Date().toISOString() }, { merge: true });
+      return { ok: true as const, handle };
+    });
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export function handleFrom(name?: string | null, email?: string | null) {
   return slugHandle(name?.trim() || email?.split("@")[0] || "builder") || "builder";
 }
@@ -78,30 +165,36 @@ export function mapProfile(id: string, data: Record<string, unknown>): Profile {
   };
 }
 
-/** Give every account a stable public handle once. Runs on the first request that sees a
- *  profile without one, then never again. */
+/** Give every account a public handle once. Used for accounts that arrive through a
+ *  provider (Google, GitHub) and never saw the username field. */
 export async function ensureHandle(uid: string, data: Record<string, unknown>): Promise<string> {
-  const existing = typeof data.handle === "string" ? data.handle.toLowerCase() : "";
-  if (HANDLE_RE.test(existing)) return existing;
-
-  const db = adminDb();
-  const base = handleFrom(data.fullName as string, data.email as string);
-  if (!db) return `${base}-${uid.slice(0, 4)}`.slice(0, 24);
-
-  let candidate = RESERVED.has(base) || base.length < 3 ? `${base}-${uid.slice(0, 4)}` : base;
-  for (let attempt = 1; attempt <= 8; attempt++) {
-    if (HANDLE_RE.test(candidate)) {
-      const taken = await db.collection("profiles").where("handle", "==", candidate).limit(1).get();
-      if (taken.empty || taken.docs[0].id === uid) break;
-    }
-    candidate = `${base}-${attempt + 1}`.slice(0, 24);
+  const existing = normalizeHandle(typeof data.handle === "string" ? data.handle : "");
+  if (HANDLE_RE.test(existing)) {
+    await claimHandle(uid, existing).catch(() => null);
+    return existing;
   }
 
-  await db.collection("profiles").doc(uid).set(
-    { handle: candidate, updatedAt: new Date().toISOString() },
-    { merge: true },
-  );
-  return candidate;
+  const base = handleFrom(data.fullName as string, data.email as string);
+  const candidates = [
+    base,
+    `${base}-${uid.slice(0, 4)}`,
+    ...Array.from({ length: 6 }, (_, index) => `${base}-${index + 2}`),
+  ];
+
+  for (const candidate of candidates) {
+    const trimmed = candidate.slice(0, 24);
+    if (!HANDLE_RE.test(trimmed) || isReservedHandle(trimmed)) continue;
+    const claim = await claimHandle(uid, trimmed).catch(() => null);
+    if (claim?.ok) return claim.handle;
+  }
+
+  const fallback = `${base}-${uid.slice(0, 6)}`.slice(0, 24);
+  await adminDb()
+    ?.collection("profiles")
+    .doc(uid)
+    .set({ handle: fallback, updatedAt: new Date().toISOString() }, { merge: true })
+    .catch(() => undefined);
+  return fallback;
 }
 
 export async function handleTaken(handle: string, exceptUid: string): Promise<boolean> {

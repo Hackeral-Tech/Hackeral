@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { WHATSAPP_COMMUNITY_URL } from "@/lib/community";
+
+const COMMUNITY = WHATSAPP_COMMUNITY_URL;
 
 function Columns() {
   return (
@@ -37,6 +40,13 @@ function Columns() {
       <div className="span-2 footer__col">
         <h3>About</h3>
         <ul>
+          {COMMUNITY && (
+            <li>
+              <a href={COMMUNITY} target="_blank" rel="noreferrer">
+                WhatsApp community
+              </a>
+            </li>
+          )}
           <li>
             <Link href="/#questions">Questions</Link>
           </li>
@@ -56,8 +66,32 @@ function Legal() {
   return (
     <div className="footer__legal">
       <span>&copy; {new Date().getFullYear()} Hackeral</span>
-      <div className="socials" />
+      <div className="socials">
+        {COMMUNITY && (
+          <a href={COMMUNITY} target="_blank" rel="noreferrer">
+            WhatsApp
+          </a>
+        )}
+      </div>
     </div>
+  );
+}
+
+function CommunityButton({ variant }: { variant: "primary" | "secondary" }) {
+  if (!COMMUNITY) return null;
+  return (
+    <a
+      className={`btn btn--${variant}`}
+      href={COMMUNITY}
+      target="_blank"
+      rel="noreferrer"
+    >
+      Join the community
+      <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+        <path className="m-arrow__stem" d="M1 6h8" />
+        <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+      </svg>
+    </a>
   );
 }
 
@@ -79,13 +113,16 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
                 All 36 states and the FCT, one calendar.
               </p>
             </div>
-            <Link className="btn btn--primary" href="/hackathons">
-              Find a hackathon
-              <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
-                <path className="m-arrow__stem" d="M1 6h8" />
-                <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
-              </svg>
-            </Link>
+            <div className="tw-flex tw-flex-wrap tw-gap-3">
+              <Link className="btn btn--primary" href="/hackathons">
+                Find a hackathon
+                <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                  <path className="m-arrow__stem" d="M1 6h8" />
+                  <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                </svg>
+              </Link>
+              <CommunityButton variant="secondary" />
+            </div>
           </div>
           <Columns />
           <div className="tw-mt-10">
@@ -105,13 +142,16 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
               <h2 id="close-h">Find your next hackathon</h2>
               <p className="t-lead">All 36 states and the FCT, one calendar.</p>
             </div>
-            <Link className="btn btn--primary" href="/hackathons">
-              Find a hackathon
-              <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
-                <path className="m-arrow__stem" d="M1 6h8" />
-                <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
-              </svg>
-            </Link>
+            <div className="tw-flex tw-flex-wrap tw-gap-3">
+              <Link className="btn btn--primary" href="/hackathons">
+                Find a hackathon
+                <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                  <path className="m-arrow__stem" d="M1 6h8" />
+                  <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                </svg>
+              </Link>
+              <CommunityButton variant="secondary" />
+            </div>
           </div>
           <p className="close__word" aria-hidden="true">
             Hackeral

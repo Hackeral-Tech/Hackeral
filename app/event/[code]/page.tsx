@@ -8,7 +8,7 @@ import CopyLink from "@/app/components/CopyLink";
 import StatusBadge from "@/app/components/StatusBadge";
 import { getSession } from "@/lib/auth";
 import { getEventByCode, getEventIdByCode, getPrepTasks, getSavedEvent } from "@/lib/db";
-import { dateRange, durationLabel, eventPath, eventState, events as seedEvents, longDate } from "@/lib/events";
+import { dateRange, durationLabel, eventPath, eventState, longDate } from "@/lib/events";
 import { moveStage, saveEvent, togglePrepTask, unsaveEvent } from "./actions";
 
 type Props = { params: Promise<{ code: string }> };
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const event = await getEventByCode(code);
   if (!event) return { title: "Hackathon not found · Hackeral" };
   const description = `${event.summary} ${event.city}, ${dateRange(event.start, event.end)}. Applications close ${longDate(event.deadline)}.`;
-  const image = seedEvents.some((e) => e.code === event.code) ? `/og/${event.code}.jpg` : "/og.jpg";
+  const image = event.coverUrl || "/og.jpg";
   return {
     title: `${event.title} · Hackeral`,
     description,
@@ -78,7 +78,7 @@ export default async function Page({ params }: Props) {
       event.format === "Remote"
         ? "https://schema.org/OnlineEventAttendanceMode"
         : "https://schema.org/OfflineEventAttendanceMode",
-    image: [seedEvents.some((e) => e.code === event.code) ? `${base}/og/${event.code}.jpg` : `${base}/og.jpg`],
+    image: [event.coverUrl ? `${base}${event.coverUrl.startsWith("/") ? "" : "/"}${event.coverUrl}` : `${base}/og.jpg`],
     url,
     location:
       event.format === "Remote"

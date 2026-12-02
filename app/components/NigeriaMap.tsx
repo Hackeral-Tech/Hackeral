@@ -76,7 +76,7 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
             <p className="map__lead">
               {cityCount > 0
                 ? "One country, one calendar. Each pin is a city with a call open right now: hover a pin for the next deadline, or open the city page. Remote calls sit off the map."
-                : "One country, one calendar. No call is open this moment; the map fills as organisers post and the team approves each listing."}
+                : "One country, one calendar. No call is open this moment: the map fills as organisers post, and as the engine verifies and publishes each listing."}
             </p>
           </div>
 

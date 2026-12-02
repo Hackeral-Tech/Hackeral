@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
-import { HANDLE_RE, handleTaken, isReservedHandle, saveProfile, slugHandle } from "@/lib/profile";
+import { HANDLE_RE, claimHandle, isReservedHandle, saveProfile, slugHandle } from "@/lib/profile";
 
 const clean = (value: FormDataEntryValue | null, max: number) => String(value ?? "").trim().slice(0, max);
 
@@ -42,11 +42,18 @@ export async function updateProfile(formData: FormData) {
   if (fullName.length < 2) redirect("/dashboard/settings?error=name");
   if (!HANDLE_RE.test(handle)) redirect("/dashboard/settings?error=handle");
   if (isReservedHandle(handle)) redirect("/dashboard/settings?error=reserved");
-  if (await handleTaken(handle, user.uid)) redirect("/dashboard/settings?error=taken");
+
+  /* Claim atomically: a rename releases the old username in the same transaction, and two
+   * people saving the same name at once cannot both win. */
+  const claim = await claimHandle(user.uid, handle);
+  if (!claim.ok) {
+    const reason = claim.reason === "reserved" ? "reserved" : claim.reason === "taken" ? "taken" : "handle";
+    redirect(`/dashboard/settings?error=${reason}`);
+  }
 
   await saveProfile(user.uid, {
     fullName,
-    handle,
+    handle: claim.handle,
     headline,
     bio,
     location,

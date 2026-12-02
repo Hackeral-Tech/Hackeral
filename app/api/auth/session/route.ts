@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { sendEmail, welcomeEmail } from "@/lib/email";
-import { ensureHandle, recordSession } from "@/lib/profile";
+import { claimHandle, ensureHandle, normalizeHandle, recordSession } from "@/lib/profile";
 
 export async function POST(request: Request) {
   const auth = adminAuth();
@@ -13,9 +13,11 @@ export async function POST(request: Request) {
   }
 
   let idToken = "";
+  let requestedHandle = "";
   try {
-    const body = (await request.json()) as { idToken?: string };
+    const body = (await request.json()) as { idToken?: string; handle?: string };
     idToken = body.idToken ?? "";
+    requestedHandle = normalizeHandle(body.handle ?? "");
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
@@ -38,10 +40,18 @@ export async function POST(request: Request) {
   }
 
   const db = adminDb();
+  /** The username this session ends up with, and why a requested one was refused. */
+  let assignedHandle = "";
+  let handleRejected: string | null = null;
+
   if (db) {
     try {
       const ref = db.collection("profiles").doc(decoded.uid);
       const existing = await ref.get();
+      const currentHandle = existing.exists
+        ? String((existing.data() as { handle?: unknown } | undefined)?.handle ?? "")
+        : "";
+
       if (!existing.exists) {
         await ref.set({
           email: decoded.email ?? null,
@@ -60,8 +70,23 @@ export async function POST(request: Request) {
           }).catch(() => undefined);
         }
       }
-      /* Every account gets a public @handle once, on its first sign-in. */
-      await ensureHandle(decoded.uid, { fullName: decoded.name, email: decoded.email }).catch(() => undefined);
+      /* A username chosen at signup wins. Only when it was not chosen — a provider
+       * sign-in, or a lost race for the same name — is one derived from the name. */
+      if (requestedHandle) {
+        const claim = await claimHandle(decoded.uid, requestedHandle).catch(() => null);
+        if (claim?.ok) assignedHandle = claim.handle;
+        else handleRejected = claim?.reason ?? "taken";
+      }
+      if (!assignedHandle) {
+        /* Pass the handle they already own. Without it, a returning user who renamed
+         * themselves would be quietly reset to a name derived from their email. */
+        assignedHandle = await ensureHandle(decoded.uid, {
+          fullName: decoded.name,
+          email: decoded.email,
+          handle: currentHandle,
+        }).catch(() => "");
+      }
+
       await ref.set(
         { lastProvider: decoded.firebase?.sign_in_provider ?? "password", lastLoginAt: new Date().toISOString() },
         { merge: true },
@@ -75,7 +100,11 @@ export async function POST(request: Request) {
   const host = request.headers.get("host")?.split(":")[0] ?? "";
   const domain = host === "hackeral.tech" || host.endsWith(".hackeral.tech") ? ".hackeral.tech" : undefined;
 
-  const response = NextResponse.json({ ok: true });
+  const response = NextResponse.json({
+    ok: true,
+    handle: assignedHandle || null,
+    handleRejected,
+  });
   response.cookies.set("__session", cookie, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

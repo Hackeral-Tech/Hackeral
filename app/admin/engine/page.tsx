@@ -239,6 +239,19 @@ async function Overview({ stats, db }: { stats: EngineStats; db: Db }) {
         <Stat label="Failed jobs" value={stats.failed} />
       </div>
 
+      {stats.published === 0 && (
+        <div className="tw-mt-6 tw-rounded-xl tw-border tw-border-amber-400/25 tw-bg-amber-400/[0.06] tw-p-4">
+          <p className="tw-m-0 tw-text-[13px] tw-font-medium tw-text-amber-200">The public directory is empty</p>
+          <p className="tw-mb-0 tw-mt-1 tw-text-[12.5px] tw-leading-relaxed tw-text-white/60">
+            {stats.totalDiscoveries === 0
+              ? "Nothing has been discovered yet. Run the engine below, or wait for the scheduled discovery run (every 6 hours). Discovery needs EXA_API_KEY; extraction needs AI_API_KEY."
+              : stats.quarantined > 0
+                ? `${stats.quarantined} candidate${stats.quarantined === 1 ? " is" : "s are"} quarantined rather than published. Open “Needs attention” to read the evidence, publish a good one by hand, or lower the publish threshold in configuration.`
+                : `${stats.rejected} rejected and ${stats.duplicates} merged as duplicates. Open “Rejected” to see the exact blocking reason for each.`}
+          </p>
+        </div>
+      )}
+
       <div className="tw-mt-8 tw-grid tw-gap-6 lg:tw-grid-cols-2">
         <section className="tw-rounded-2xl tw-border tw-border-white/10 tw-bg-white/[0.02] tw-p-5">
           <h3 className="tw-m-0 tw-text-base tw-font-medium">Recent publishing</h3>
