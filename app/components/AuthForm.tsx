@@ -51,10 +51,26 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [lastUsed, setLastUsed] = useState<"google" | "github" | "password" | null>(null);
 
   useEffect(() => {
     setAuth(getFirebaseAuth());
+    try {
+      const stored = window.localStorage.getItem("hackeralLastAuth");
+      if (stored === "google" || stored === "github" || stored === "password") setLastUsed(stored);
+    } catch {
+      /* ignore */
+    }
   }, []);
+
+  const remember = (method: "google" | "github" | "password") => {
+    try {
+      window.localStorage.setItem("hackeralLastAuth", method);
+    } catch {
+      /* ignore */
+    }
+    setLastUsed(method);
+  };
 
   const describe = (err: unknown, fallbackMode: Mode) => {
     const e = err as { code?: string; message?: string };
@@ -65,7 +81,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       : "Signed in, but the session could not start. Check the Firebase service account.";
   };
 
-  const finish = async (user: User, destination = next) => {
+  const finish = async (user: User, destination = next, method?: "google" | "github" | "password") => {
     const res = await fetch("/api/auth/session/", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -75,6 +91,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error ?? "session");
     }
+    if (method) remember(method);
     router.push(destination);
     router.refresh();
   };
@@ -87,7 +104,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
     try {
       const p = provider === "google" ? new GoogleAuthProvider() : new GithubAuthProvider();
       const result = await signInWithPopup(auth, p);
-      await finish(result.user);
+      await finish(result.user, next, provider);
     } catch (err) {
       const code = (err as { code?: string }).code ?? "";
       if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
@@ -109,10 +126,10 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
         const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name.trim()) await updateProfile(result.user, { displayName: name.trim() });
         await sendEmailVerification(result.user).catch(() => undefined);
-        await finish(result.user, "/verify-email");
+        await finish(result.user, "/verify-email", "password");
       } else {
         const result = await signInWithEmailAndPassword(auth, email.trim(), password);
-        await finish(result.user);
+        await finish(result.user, next, "password");
       }
     } catch (err) {
       setError(describe(err, mode));
@@ -154,23 +171,39 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
           type="button"
           onClick={() => social("google")}
           disabled={busy || !auth}
-          className="tw-flex tw-h-12 tw-items-center tw-justify-center tw-gap-2 tw-rounded-xl tw-border tw-border-white/[0.14] tw-bg-white/[0.04] tw-text-[13px] tw-font-medium tw-text-white/85 tw-transition-colors hover:tw-border-white/30 hover:tw-bg-white/[0.07] disabled:tw-opacity-50"
+          className="tw-relative tw-flex tw-h-12 tw-items-center tw-justify-center tw-gap-2 tw-rounded-xl tw-border tw-border-white/[0.14] tw-bg-white/[0.04] tw-text-[13px] tw-font-medium tw-text-white/85 tw-transition-colors hover:tw-border-white/30 hover:tw-bg-white/[0.07] disabled:tw-opacity-50"
         >
           <svg viewBox="0 0 24 24" className="tw-h-4 tw-w-4" aria-hidden="true">
             <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.6 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.8 0 3 .8 3.7 1.5l2.5-2.4C16.6 3.5 14.5 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.5H12z" />
           </svg>
           Google
+          {lastUsed === "google" && (
+            <span
+              style={{ position: "absolute", top: -9, right: 8 }}
+              className="tw-rounded-full tw-border tw-border-white/10 tw-bg-[#242424] tw-px-1.5 tw-py-0.5 tw-text-[9px] tw-font-normal tw-text-white/55"
+            >
+              Last used
+            </span>
+          )}
         </button>
         <button
           type="button"
           onClick={() => social("github")}
           disabled={busy || !auth}
-          className="tw-flex tw-h-12 tw-items-center tw-justify-center tw-gap-2 tw-rounded-xl tw-border tw-border-white/[0.14] tw-bg-white/[0.04] tw-text-[13px] tw-font-medium tw-text-white/85 tw-transition-colors hover:tw-border-white/30 hover:tw-bg-white/[0.07] disabled:tw-opacity-50"
+          className="tw-relative tw-flex tw-h-12 tw-items-center tw-justify-center tw-gap-2 tw-rounded-xl tw-border tw-border-white/[0.14] tw-bg-white/[0.04] tw-text-[13px] tw-font-medium tw-text-white/85 tw-transition-colors hover:tw-border-white/30 hover:tw-bg-white/[0.07] disabled:tw-opacity-50"
         >
           <svg viewBox="0 0 24 24" className="tw-h-4 tw-w-4 tw-fill-current" aria-hidden="true">
             <path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.54-3.88-1.54-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.4-5.27 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z" />
           </svg>
           GitHub
+          {lastUsed === "github" && (
+            <span
+              style={{ position: "absolute", top: -9, right: 8 }}
+              className="tw-rounded-full tw-border tw-border-white/10 tw-bg-[#242424] tw-px-1.5 tw-py-0.5 tw-text-[9px] tw-font-normal tw-text-white/55"
+            >
+              Last used
+            </span>
+          )}
         </button>
       </div>
 
@@ -220,7 +253,14 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
           />
         </label>
         <label className="tw-grid tw-gap-1.5 tw-text-[13px] tw-font-medium tw-text-white/70">
-          Password
+          <span className="tw-flex tw-items-center tw-justify-between">
+            Password
+            {lastUsed === "password" && (
+              <span className="tw-rounded-full tw-border tw-border-white/10 tw-bg-white/[0.05] tw-px-1.5 tw-py-0.5 tw-text-[9px] tw-font-normal tw-text-white/55">
+                Last used
+              </span>
+            )}
+          </span>
           <input
             type="password"
             required
