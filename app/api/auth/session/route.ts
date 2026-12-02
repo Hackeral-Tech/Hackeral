@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
+import { sendEmail, welcomeEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   const auth = adminAuth();
@@ -47,11 +48,21 @@ export async function POST(request: Request) {
           role: "builder",
           createdAt: new Date().toISOString(),
         });
+        if (decoded.email) {
+          await sendEmail({
+            to: decoded.email,
+            subject: "Welcome to Hackeral",
+            html: welcomeEmail(decoded.name ?? ""),
+          }).catch(() => undefined);
+        }
       }
     } catch (error) {
       console.error("session: profile write failed", (error as { code?: string }).code);
     }
   }
+
+  const host = request.headers.get("host")?.split(":")[0] ?? "";
+  const domain = host === "hackeral.tech" || host.endsWith(".hackeral.tech") ? ".hackeral.tech" : undefined;
 
   const response = NextResponse.json({ ok: true });
   response.cookies.set("__session", cookie, {
@@ -59,6 +70,7 @@ export async function POST(request: Request) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
+    domain,
     maxAge: 60 * 60 * 24 * 5,
   });
   return response;

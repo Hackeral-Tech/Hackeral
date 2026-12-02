@@ -33,3 +33,15 @@ export function submissionReceived(name: string, event: string) {
       <p style="margin:0;color:#8f8f8f">We reply within two days. If we need a missing date or link, we will ask.</p>
     </div>`;
 }
+
+export function welcomeEmail(name: string) {
+  const first = name.trim().split(/\s+/)[0] || "there";
+  return `
+    <div style="font-family:system-ui,sans-serif;background:#0f0f0f;color:#f4f1e8;padding:32px">
+      <p style="font-size:20px;margin:0 0 12px">Hackeral</p>
+      <h1 style="font-size:26px;margin:0 0 12px">Welcome, ${first}.</h1>
+      <p style="margin:0 0 12px;color:#c9cdc5">Your account is ready. Hackeral keeps every Nigerian hackathon in one calendar, so you can find a call, track the deadline and prepare a submission without chasing links.</p>
+      <p style="margin:0 0 18px"><a href="https://hackeral.tech/hackathons" style="display:inline-block;background:#dafa9c;color:#0f0f0f;padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:600">Find a hackathon</a></p>
+      <p style="margin:0;color:#8f8f8f;font-size:13px">You are receiving this because you created a Hackeral account.</p>
+    </div>`;
+}

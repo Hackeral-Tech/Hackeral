@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
-import { providerStatus } from "@/lib/discovery";
-import { storageConfigured } from "@/lib/storage";
+import { searchEvents } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Status · Hackeral",
-  description: "Live status for Hackeral's directory, accounts and publishing pipeline.",
+  description: "Live status for Hackeral's directory, accounts and search.",
 };
 
 type Tone = "ok" | "warn" | "bad";
 
 function Row({ name, detail, tone }: { name: string; detail: string; tone: Tone }) {
-  const label = tone === "ok" ? "Operational" : tone === "warn" ? "Limited" : "Down";
+  const label = tone === "ok" ? "Operational" : tone === "warn" ? "Degraded" : "Down";
   const color = tone === "ok" ? "tw-text-lime" : tone === "warn" ? "tw-text-[#f5c76e]" : "tw-text-[#f28b82]";
   const dot = tone === "ok" ? "tw-bg-lime" : tone === "warn" ? "tw-bg-[#f5c76e]" : "tw-bg-[#f28b82]";
   return (
@@ -34,21 +33,37 @@ export default async function StatusPage() {
   const auth = adminAuth();
   const db = adminDb();
 
-  let firestoreOk = false;
-  if (db) {
+  let accountsOk = false;
+  if (auth) {
     try {
-      await db.collection("profiles").limit(1).get();
-      firestoreOk = true;
+      await auth.listUsers(1);
+      accountsOk = true;
     } catch {
-      firestoreOk = false;
+      accountsOk = false;
     }
   }
 
-  const authOk = Boolean(auth);
-  const storageOk = storageConfigured();
-  const discoveryOk = providerStatus().some((p) => p.on);
-  const emailOk = Boolean(process.env.RESEND_API_KEY);
-  const coreOk = authOk && firestoreOk;
+  let listingsOk = false;
+  let published = 0;
+  if (db) {
+    try {
+      const snap = await db.collection("events").where("status", "==", "published").limit(25).get();
+      listingsOk = true;
+      published = snap.size;
+    } catch {
+      listingsOk = false;
+    }
+  }
+
+  let searchOk = false;
+  try {
+    await searchEvents({ q: "lagos" });
+    searchOk = true;
+  } catch {
+    searchOk = false;
+  }
+
+  const allOk = accountsOk && listingsOk && searchOk;
   const checked = new Date().toLocaleString("en-NG", {
     dateStyle: "medium",
     timeStyle: "short",
@@ -74,11 +89,11 @@ export default async function StatusPage() {
             System status
           </p>
           <h1 className="tw-mb-3 tw-mt-3 tw-font-display tw-text-[clamp(38px,6vw,58px)] tw-font-normal tw-leading-[1.02] tw-tracking-[-0.04em]">
-            {coreOk ? "Core systems are up." : "Some systems need attention."}
+            {allOk ? "All systems operational." : "Some systems are degraded."}
           </h1>
           <p className="tw-m-0 tw-max-w-[52ch] tw-text-[15px] tw-leading-relaxed tw-text-white/50">
-            Live checks for the directory, accounts and publishing pipeline. Images, discovery and email
-            are marked limited until their providers are configured.
+            Live checks for the services you use. This page tests the directory, accounts and search on
+            every request.
           </p>
         </section>
 
@@ -87,27 +102,17 @@ export default async function StatusPage() {
           <Row
             name="Accounts"
             detail="Email/password, Google and GitHub sign-in"
-            tone={authOk ? "ok" : "warn"}
+            tone={accountsOk ? "ok" : "warn"}
           />
           <Row
-            name="Database"
-            detail="Events, profiles, saves and drafts"
-            tone={firestoreOk ? "ok" : "warn"}
+            name="Listings"
+            detail={published ? `${published} published ${published === 1 ? "call" : "calls"}` : "Directory is ready for the first calls"}
+            tone={listingsOk ? "ok" : "warn"}
           />
           <Row
-            name="Image delivery"
-            detail="Cover uploads and signed image reads"
-            tone={storageOk ? "ok" : "warn"}
-          />
-          <Row
-            name="Discovery"
-            detail="Exa / Tavily / Brave / Firecrawl search"
-            tone={discoveryOk ? "ok" : "warn"}
-          />
-          <Row
-            name="Product email"
-            detail="Submission and approval notifications"
-            tone={emailOk ? "ok" : "warn"}
+            name="Search"
+            detail="Keyword and natural-language search"
+            tone={searchOk ? "ok" : "warn"}
           />
         </section>
 

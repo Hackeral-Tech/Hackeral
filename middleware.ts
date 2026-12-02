@@ -2,12 +2,36 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export function middleware(request: NextRequest) {
   const host = request.headers.get("host")?.split(":")[0];
-  if (host === "status.hackeral.tech" && request.nextUrl.pathname === "/") {
+  const path = request.nextUrl.pathname;
+
+  if (host === "status.hackeral.tech" && path === "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/status";
     return NextResponse.rewrite(url);
   }
+
+  if (host === "mechseiko.hackeral.tech") {
+    const map: Record<string, string> = { "/": "/admin", "/events": "/admin/events", "/discover": "/admin/discover" };
+    const destination = map[path];
+    if (destination) {
+      const url = request.nextUrl.clone();
+      url.pathname = destination;
+      return NextResponse.rewrite(url);
+    }
+  }
+
+  if (
+    (host === "hackeral.tech" || host === "www.hackeral.tech") &&
+    (path === "/admin" || path.startsWith("/admin/"))
+  ) {
+    const url = request.nextUrl.clone();
+    url.protocol = "https:";
+    url.host = "mechseiko.hackeral.tech";
+    url.pathname = path === "/admin" ? "/" : path;
+    return NextResponse.redirect(url);
+  }
+
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/"] };
+export const config = { matcher: ["/", "/admin", "/admin/:path*"] };
