@@ -11,8 +11,13 @@ export function middleware(request: NextRequest) {
   }
 
   if (host === "mechseiko.hackeral.tech") {
-    const map: Record<string, string> = { "/": "/admin", "/events": "/admin/events", "/discover": "/admin/discover" };
-    const destination = map[path];
+    const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
+    const map: Record<string, string> = {
+      "/": "/admin",
+      "/events": "/admin/events/",
+      "/discover": "/admin/discover/",
+    };
+    const destination = map[clean];
     if (destination) {
       const url = request.nextUrl.clone();
       url.pathname = destination;
@@ -35,4 +40,6 @@ export function middleware(request: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/", "/admin", "/admin/:path*"] };
+export const config = {
+  matcher: ["/", "/discover", "/discover/", "/events", "/events/", "/admin", "/admin/:path*"],
+};
