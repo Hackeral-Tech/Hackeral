@@ -21,3 +21,5 @@ shots/
 *.log
 *.tsbuildinfo
 .DS_Store
+
+.env*

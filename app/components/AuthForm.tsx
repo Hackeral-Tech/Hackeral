@@ -56,13 +56,25 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
     setAuth(getFirebaseAuth());
   }, []);
 
+  const describe = (err: unknown, fallbackMode: Mode) => {
+    const e = err as { code?: string; message?: string };
+    if (e.code) return errorFor(e.code);
+    if (e.message && e.message !== "session") return e.message;
+    return fallbackMode === "signup"
+      ? "Your account was created, but the session could not start. Check the Firebase service account."
+      : "Signed in, but the session could not start. Check the Firebase service account.";
+  };
+
   const finish = async (user: User) => {
     const res = await fetch("/api/auth/session/", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ idToken: await user.getIdToken(true) }),
     });
-    if (!res.ok) throw new Error("session");
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(body.error ?? "session");
+    }
     router.push(next);
     router.refresh();
   };
@@ -79,7 +91,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
     } catch (err) {
       const code = (err as { code?: string }).code ?? "";
       if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
-        setError(errorFor(code));
+        setError(describe(err, mode));
       }
     } finally {
       setBusy(false);
@@ -103,7 +115,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
         await finish(result.user);
       }
     } catch (err) {
-      setError(errorFor((err as { code?: string }).code ?? ""));
+      setError(describe(err, mode));
     } finally {
       setBusy(false);
     }
@@ -121,7 +133,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       await sendPasswordResetEmail(auth, email.trim());
       setNotice("Reset link sent. Check your inbox.");
     } catch (err) {
-      setError(errorFor((err as { code?: string }).code ?? ""));
+      setError(describe(err, mode));
     } finally {
       setBusy(false);
     }

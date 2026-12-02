@@ -3,24 +3,41 @@ import { adminAuth, adminDb } from "@/lib/firebase/admin";
 
 export async function POST(request: Request) {
   const auth = adminAuth();
-  if (!auth) return NextResponse.json({ error: "Firebase is not configured" }, { status: 500 });
+  if (!auth) {
+    return NextResponse.json(
+      { error: "Firebase Admin is not configured. Add FIREBASE_SERVICE_ACCOUNT_KEY and redeploy." },
+      { status: 500 },
+    );
+  }
 
   let idToken = "";
   try {
     const body = (await request.json()) as { idToken?: string };
     idToken = body.idToken ?? "";
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
-  if (!idToken) return NextResponse.json({ error: "Missing token" }, { status: 400 });
+  if (!idToken) return NextResponse.json({ error: "Missing token." }, { status: 400 });
 
+  let decoded;
   try {
-    const decoded = await auth.verifyIdToken(idToken);
-    const expiresIn = 60 * 60 * 24 * 5 * 1000;
-    const cookie = await auth.createSessionCookie(idToken, { expiresIn });
+    decoded = await auth.verifyIdToken(idToken);
+  } catch (error) {
+    console.error("session: verifyIdToken failed", (error as { code?: string }).code);
+    return NextResponse.json({ error: "Could not verify the sign-in. Try again." }, { status: 401 });
+  }
 
-    const db = adminDb();
-    if (db) {
+  let cookie: string;
+  try {
+    cookie = await auth.createSessionCookie(idToken, { expiresIn: 60 * 60 * 24 * 5 * 1000 });
+  } catch (error) {
+    console.error("session: createSessionCookie failed", (error as { code?: string }).code);
+    return NextResponse.json({ error: "Could not start the session. Check the Firebase service account." }, { status: 500 });
+  }
+
+  const db = adminDb();
+  if (db) {
+    try {
       const ref = db.collection("profiles").doc(decoded.uid);
       const existing = await ref.get();
       if (!existing.exists) {
@@ -31,18 +48,18 @@ export async function POST(request: Request) {
           createdAt: new Date().toISOString(),
         });
       }
+    } catch (error) {
+      console.error("session: profile write failed", (error as { code?: string }).code);
     }
-
-    const response = NextResponse.json({ ok: true });
-    response.cookies.set("__session", cookie, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: expiresIn / 1000,
-    });
-    return response;
-  } catch {
-    return NextResponse.json({ error: "Could not verify the sign-in" }, { status: 401 });
   }
+
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set("__session", cookie, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 5,
+  });
+  return response;
 }
