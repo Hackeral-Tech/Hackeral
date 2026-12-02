@@ -27,7 +27,8 @@ export function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.protocol = "https:";
     url.host = "mechseiko.hackeral.tech";
-    url.pathname = path === "/admin" ? "/" : path;
+    const clean = path.replace(/\/$/, "");
+    url.pathname = clean === "/admin" ? "/" : path;
     return NextResponse.redirect(url);
   }
 
