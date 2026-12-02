@@ -1,0 +1,33 @@
+name: Engine · discover
+
+# Find new candidates. Six queries per run, rotating across the thirteen categories, so a
+# day of runs covers the whole plan without hammering the search provider.
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: engine-discover
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Run discovery job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://hackeral.tech' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "CRON_SECRET secret is not set; refusing to call a protected endpoint."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --max-time 55 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL}/api/engine/discover?limit=6"

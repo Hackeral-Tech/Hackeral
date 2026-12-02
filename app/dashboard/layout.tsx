@@ -11,6 +11,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       isAdmin={profile?.role === "admin"}
       name={profile?.fullName ?? ""}
       email={user?.email ?? ""}
+      handle={profile?.handle ?? ""}
+      avatarUrl={profile?.avatarUrl ?? ""}
     >
       {children}
     </AppShell>

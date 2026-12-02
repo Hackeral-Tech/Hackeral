@@ -16,6 +16,8 @@ export function middleware(request: NextRequest) {
       "/": "/admin",
       "/events": "/admin/events/",
       "/discover": "/admin/discover/",
+      "/engine": "/admin/engine/",
+      "/engine/candidates": "/admin/engine/",
     };
     const destination = map[clean];
     if (destination) {
@@ -41,5 +43,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/discover", "/discover/", "/events", "/events/", "/admin", "/admin/:path*"],
+  matcher: ["/", "/discover", "/discover/", "/events", "/events/", "/engine", "/engine/", "/engine/candidates", "/admin", "/admin/:path*"],
 };

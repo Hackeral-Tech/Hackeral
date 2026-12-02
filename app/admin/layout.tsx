@@ -6,7 +6,14 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, profile } = await requireAdmin();
   return (
-    <AppShell area="admin" isAdmin name={profile?.fullName ?? ""} email={user?.email ?? ""}>
+    <AppShell
+      area="admin"
+      isAdmin
+      name={profile?.fullName ?? ""}
+      email={user?.email ?? ""}
+      handle={profile?.handle ?? ""}
+      avatarUrl={profile?.avatarUrl ?? ""}
+    >
       {children}
     </AppShell>
   );

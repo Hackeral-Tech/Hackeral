@@ -31,10 +31,10 @@ export function publicUrl(key: string) {
   return `${publicBase!.replace(/\/$/, "")}/${key}`;
 }
 
-export async function presignImageUpload(contentType: string, extension: string) {
+export async function presignImageUpload(contentType: string, extension: string, prefix = "events") {
   if (!storageConfigured()) throw new Error("storage-not-configured");
 
-  const key = `events/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+  const key = `${prefix}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
   const command = new PutObjectCommand({
     Bucket: bucket,
     Key: key,

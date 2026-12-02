@@ -22,6 +22,8 @@ export type NewEvent = {
   source: string;
   sourceUrl?: string;
   coverUrl?: string;
+  auto?: boolean;
+  confidence?: number;
 };
 
 const FORMAT: Record<NewEvent["format"], string> = {
@@ -53,25 +55,32 @@ export async function createEventFromApproval(input: NewEvent) {
   const teamMin = input.teamMin ?? 1;
   const teamMax = input.teamMax ?? 4;
 
+  /* Remote calls do not have a Nigerian city; the directory says Remote so the location
+     filter stays honest instead of leaking whatever placeholder the page used. */
+  const remote = input.format === "remote";
+  const city = remote ? "Remote" : input.city;
+  const state = remote ? "Nigeria" : input.state || "Nigeria";
+
   await db.collection("events").add({
     code,
     slug: `${slugify(input.title)}-${code}`,
     title: input.title,
+    titleLower: input.title.trim().toLowerCase(),
     summary: input.summary || input.title,
     description: input.summary ? [input.summary] : [],
     schedule: [],
     organizer: {
       slug: slugify(input.organizerName || "organiser"),
       name: input.organizerName || "Organiser",
-      city: input.city,
+      city,
       bio: "",
     },
-    city: input.city,
-    citySlug: slugify(input.city),
-    state: input.state || "Nigeria",
+    city,
+    citySlug: slugify(city),
+    state,
     country: "NG",
     format: FORMAT[input.format],
-    venue: input.venue || input.city,
+    venue: remote ? "Online" : input.venue || input.city,
     start: input.start,
     end: input.end,
     deadline: input.deadline,
@@ -85,6 +94,9 @@ export async function createEventFromApproval(input: NewEvent) {
     status: "published",
     source: input.source,
     sourceUrl: input.sourceUrl || null,
+    auto: input.auto ?? false,
+    confidence: typeof input.confidence === "number" ? input.confidence : null,
+    verifiedAt: input.auto ? now : null,
     createdAt: now,
     publishedAt: now,
     updatedAt: now,

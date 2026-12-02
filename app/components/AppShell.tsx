@@ -13,12 +13,14 @@ const WORKSPACE: NavItem[] = [
   { href: "/hackathons", label: "Hackathons", icon: "compass" },
   { href: "/search", label: "Search", icon: "search" },
   { href: "/submit", label: "Submit a call", icon: "plus" },
+  { href: "/dashboard/settings", label: "Settings", icon: "gear" },
 ];
 
 const ADMIN: NavItem[] = [
   { href: "/admin", label: "Moderation", icon: "shield" },
+  { href: "/admin/engine", label: "Engine", icon: "spark" },
   { href: "/admin/events", label: "Draft events", icon: "layers" },
-  { href: "/admin/discover", label: "Discovery", icon: "spark" },
+  { href: "/admin/discover", label: "Discovery", icon: "compass" },
 ];
 
 function Icon({ name, className = "tw-h-4 tw-w-4" }: { name: string; className?: string }) {
@@ -69,6 +71,18 @@ function Icon({ name, className = "tw-h-4 tw-w-4" }: { name: string; className?:
     spark: (
       <>
         <path d="M12 2.5 14 9l6.5 2-6.5 2-2 6.5-2-6.5L3.5 11 10 9z" />
+      </>
+    ),
+    user: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4.5 21c1.5-4 4-6 7.5-6s6 2 7.5 6" />
+      </>
+    ),
+    gear: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.4.7.74.94.33.23.73.36 1.13.36H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" />
       </>
     ),
   };
@@ -129,6 +143,8 @@ function SidebarContent({
   isAdmin,
   userName,
   userEmail,
+  handle,
+  avatarUrl,
   current,
   onNavigate,
 }: {
@@ -136,6 +152,8 @@ function SidebarContent({
   isAdmin: boolean;
   userName: string;
   userEmail: string;
+  handle: string;
+  avatarUrl: string;
   current: string;
   onNavigate?: () => void;
 }) {
@@ -145,6 +163,12 @@ function SidebarContent({
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
+  const profileHref = handle ? `/u/${handle}` : "/dashboard/settings";
+  const workspace: NavItem[] = [
+    ...WORKSPACE.slice(0, 5),
+    { href: profileHref, label: "Public profile", icon: "user" },
+    ...WORKSPACE.slice(5),
+  ];
 
   return (
     <div className="tw-flex tw-h-full tw-flex-col">
@@ -159,22 +183,30 @@ function SidebarContent({
       </div>
 
       <nav aria-label={area === "admin" ? "Admin navigation" : "Workspace navigation"} className="tw-flex-1 tw-overflow-y-auto tw-px-2.5 tw-py-5">
-        <NavGroup title="Workspace" items={WORKSPACE} current={current} onNavigate={onNavigate} />
+        <NavGroup title="Workspace" items={workspace} current={current} onNavigate={onNavigate} />
         {isAdmin && <NavGroup title="Admin" items={ADMIN} current={current} onNavigate={onNavigate} />}
       </nav>
 
       <div className="tw-border-t tw-border-white/[0.08] tw-p-3">
-        <div className="tw-mb-3 tw-flex tw-items-center tw-gap-2.5 tw-rounded-lg tw-bg-white/[0.03] tw-p-2">
-          <span className="tw-flex tw-h-8 tw-w-8 tw-flex-none tw-items-center tw-justify-center tw-rounded-full tw-bg-lime tw-font-mono tw-text-[11px] tw-font-semibold tw-text-[#0f0f0f]">
-            {initials || "H"}
-          </span>
+        <Link
+          href={profileHref}
+          onClick={onNavigate}
+          className="tw-mb-3 tw-flex tw-items-center tw-gap-2.5 tw-rounded-lg tw-bg-white/[0.03] tw-p-2 tw-no-underline hover:tw-bg-white/[0.06]"
+        >
+          {avatarUrl ? (
+            <img src={avatarUrl} alt="" className="tw-h-8 tw-w-8 tw-flex-none tw-rounded-full tw-object-cover" />
+          ) : (
+            <span className="tw-flex tw-h-8 tw-w-8 tw-flex-none tw-items-center tw-justify-center tw-rounded-full tw-bg-lime tw-font-mono tw-text-[11px] tw-font-semibold tw-text-[#0f0f0f]">
+              {initials || "H"}
+            </span>
+          )}
           <span className="tw-min-w-0">
             <span className="tw-block tw-truncate tw-text-[12px] tw-font-medium tw-text-white/80">{userName || "Account"}</span>
-            <span className="tw-block tw-truncate tw-text-[10.5px] tw-text-white/35">{userEmail}</span>
+            <span className="tw-block tw-truncate tw-text-[10.5px] tw-text-white/35">{handle ? `@${handle}` : userEmail}</span>
           </span>
-        </div>
+        </Link>
         <a
-          href="https://hackeral.tech"
+          href="/"
           className="tw-flex tw-h-9 tw-items-center tw-justify-between tw-rounded-lg tw-px-2.5 tw-text-[12px] tw-text-white/45 hover:tw-bg-white/[0.04] hover:tw-text-white"
         >
           View public site
@@ -198,12 +230,16 @@ export default function AppShell({
   isAdmin,
   name,
   email,
+  handle = "",
+  avatarUrl = "",
   children,
 }: {
   area: Area;
   isAdmin: boolean;
   name: string;
   email: string;
+  handle?: string;
+  avatarUrl?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -212,13 +248,15 @@ export default function AppShell({
   let current = pathname;
   if (area === "admin") {
     if (pathname === "/") current = "/admin";
+    else if (pathname.startsWith("/engine")) current = "/admin/engine";
     else if (pathname.startsWith("/discover")) current = "/admin/discover";
     else if (pathname.startsWith("/events")) current = "/admin/events";
   }
 
   const label =
     [...WORKSPACE, ...ADMIN].find((item) => item.href === current)?.label ??
-    (area === "admin" ? "Admin" : "Workspace");
+    (area === "admin" ? "Admin" : "Overview");
+  const profileHref = handle ? `/u/${handle}` : "/dashboard/settings";
 
   return (
     <div className="tw-min-h-[100svh] tw-bg-[#0b0c0b] tw-text-white">
@@ -228,6 +266,8 @@ export default function AppShell({
           isAdmin={isAdmin}
           userName={name}
           userEmail={email}
+          handle={handle}
+          avatarUrl={avatarUrl}
           current={current}
         />
       </aside>
@@ -246,6 +286,8 @@ export default function AppShell({
               isAdmin={isAdmin}
               userName={name}
               userEmail={email}
+              handle={handle}
+              avatarUrl={avatarUrl}
               current={current}
               onNavigate={() => setOpen(false)}
             />
@@ -268,7 +310,7 @@ export default function AppShell({
           </button>
           <div>
             <p className="tw-m-0 tw-font-mono tw-text-[9.5px] tw-uppercase tw-tracking-[0.16em] tw-text-white/30">
-              {area === "admin" ? "Admin console" : "Workspace"}
+              {area === "admin" ? "Admin console" : "Hackeral"}
             </p>
             <p className="tw-m-0 tw-text-[14px] tw-font-medium tw-text-white/85">{label}</p>
           </div>
@@ -281,9 +323,15 @@ export default function AppShell({
           >
             View site ↗
           </a>
-          <span className="tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-bg-white/[0.06] tw-font-mono tw-text-[10px] tw-text-white/65">
-            {(name || email || "H").slice(0, 1).toUpperCase()}
-          </span>
+          <Link href={profileHref} aria-label="Your profile" className="tw-flex">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="" className="tw-h-8 tw-w-8 tw-rounded-full tw-object-cover" />
+            ) : (
+              <span className="tw-flex tw-h-8 tw-w-8 tw-items-center tw-justify-center tw-rounded-full tw-bg-white/[0.06] tw-font-mono tw-text-[10px] tw-text-white/65">
+                {(name || email || "H").slice(0, 1).toUpperCase()}
+              </span>
+            )}
+          </Link>
         </div>
       </header>
 

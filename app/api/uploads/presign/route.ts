@@ -11,14 +11,19 @@ const TYPES: Record<string, string> = {
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session.user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
-  if (session.profile?.role !== "admin") return NextResponse.json({ error: "Admins only" }, { status: 403 });
   if (!storageConfigured()) return NextResponse.json({ error: "Backblaze B2 is not configured" }, { status: 500 });
 
-  let body: { contentType?: string } = {};
+  let body: { contentType?: string; kind?: string } = {};
   try {
-    body = (await request.json()) as { contentType?: string };
+    body = (await request.json()) as { contentType?: string; kind?: string };
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const kind = body.kind === "avatar" ? "avatar" : "cover";
+  /* Covers are an admin action; avatars belong to the signed-in builder. */
+  if (kind === "cover" && session.profile?.role !== "admin") {
+    return NextResponse.json({ error: "Admins only" }, { status: 403 });
   }
 
   const contentType = body.contentType ?? "";
@@ -26,7 +31,8 @@ export async function POST(request: Request) {
   if (!extension) return NextResponse.json({ error: "Use JPEG, PNG or WebP" }, { status: 400 });
 
   try {
-    const result = await presignImageUpload(contentType, extension);
+    const prefix = kind === "avatar" ? `avatars/${session.user.uid}` : "events";
+    const result = await presignImageUpload(contentType, extension, prefix);
     return NextResponse.json(result);
   } catch {
     return NextResponse.json({ error: "Could not sign the upload" }, { status: 500 });

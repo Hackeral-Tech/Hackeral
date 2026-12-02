@@ -10,17 +10,19 @@ export const metadata: Metadata = { title: "Discover · Hackeral admin" };
 export default async function DiscoverPage({
   searchParams,
 }: {
-  searchParams: Promise<{ found?: string; saved?: string; sweep?: string; queued?: string; error?: string }>;
+  searchParams: Promise<{
+    found?: string;
+    saved?: string;
+    sweep?: string;
+    queued?: string;
+    error?: string;
+  }>;
 }) {
   const { db } = await requireAdmin();
   if (!db) return null;
   const sp = await searchParams;
 
-  const snap = await db
-    .collection("discoveryCandidates")
-    .where("status", "==", "new")
-    .limit(40)
-    .get();
+  const snap = await db.collection("discoveryCandidates").where("status", "==", "new").limit(40).get();
   const candidates = (snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Array<Record<string, any>>).sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0));
 
   const providers = providerStatus();
@@ -53,7 +55,8 @@ export default async function DiscoverPage({
                 Discover
               </h1>
               <p className="tw-m-0 tw-max-w-[62ch] tw-text-sm tw-leading-relaxed tw-text-white/50">
-                Search the open web for calls, then extract one event per page. Every candidate still goes through moderation.
+                The engine discovers, verifies and publishes on its own. Search below only when you want to queue
+                candidates by hand.
               </p>
             </div>
             <div className="tw-flex tw-flex-wrap tw-gap-2">
@@ -75,6 +78,26 @@ export default async function DiscoverPage({
               {notice}
             </p>
           )}
+
+          <section className="tw-mt-7 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4 tw-rounded-2xl tw-border tw-border-lime/20 tw-bg-lime/[0.04] tw-p-5">
+            <div>
+              <p className="tw-m-0 tw-font-mono tw-text-[10px] tw-uppercase tw-tracking-[0.16em] tw-text-lime/70">
+                Engine
+              </p>
+              <h2 className="tw-mb-1 tw-mt-2 tw-text-lg tw-font-medium">The engine publishes on its own</h2>
+              <p className="tw-m-0 tw-max-w-[64ch] tw-text-sm tw-leading-relaxed tw-text-white/50">
+                Discovery, extraction, verification and publishing run without a reviewer. This page is only for a
+                hand-picked candidate; the engine dashboard has the runs, scores and configuration.
+              </p>
+            </div>
+            <Link href="/admin/engine" className="btn btn--primary tw-h-10 tw-px-4 tw-text-[13px]">
+              Engine dashboard
+              <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                <path className="m-arrow__stem" d="M1 6h8" />
+                <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+              </svg>
+            </Link>
+          </section>
 
           <form action={runDiscovery} className="tw-mt-7 tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row">
             <input

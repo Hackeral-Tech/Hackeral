@@ -9,7 +9,7 @@ import { submitCall } from "./actions";
 export const metadata: Metadata = {
   title: "Host a hackathon · Hackeral",
   description:
-    "Post a hackathon call on Hackeral. Send the dates, city, tracks and application link; we review every listing.",
+    "Post a hackathon call on Hackeral. Send the dates, city, tracks and application link; the engine verifies and publishes open calls.",
 };
 
 const errors: Record<string, string> = {
@@ -21,10 +21,11 @@ const errors: Record<string, string> = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ sent?: string; error?: string }>;
+  searchParams: Promise<{ sent?: string; live?: string; error?: string }>;
 }) {
   const sp = await searchParams;
   const sent = sp.sent === "1";
+  const live = sp.live ?? "";
   const error = sp.error ? errors[sp.error] ?? errors.save : null;
 
   return (
@@ -53,7 +54,7 @@ export default async function Page({
                 Host a hackathon
               </h1>
               <p className="tw-m-0 tw-max-w-[46ch] tw-text-[20px] tw-leading-relaxed tw-text-white/70">
-                Post the call. We review it, publish it and put it in the calendar.
+                Post the call. The engine checks it and publishes it the same minute.
               </p>
               <ul className="tw-m-0 tw-mt-8 tw-grid tw-list-none tw-gap-2.5 tw-p-0">
                 {["Dates, city and format", "Tracks, team size and eligibility", "One link for applications"].map(
@@ -66,7 +67,7 @@ export default async function Page({
                 )}
               </ul>
               <p className="tw-mb-0 tw-mt-8 tw-text-[12.5px] tw-leading-relaxed tw-text-white/35">
-                A human reads every call before it goes live. We reply within two days.
+                Open calls with real dates publish immediately. If a date or the link is off, a human checks it.
               </p>
             </div>
 
@@ -76,15 +77,24 @@ export default async function Page({
                   <span className="tw-grid tw-h-11 tw-w-11 tw-place-items-center tw-rounded-full tw-border tw-border-lime/40 tw-bg-lime/10 tw-text-lime">
                     ✓
                   </span>
-                  <h2 className="tw-mb-2 tw-mt-5 tw-text-2xl tw-font-medium">Call received</h2>
+                  <h2 className="tw-mb-2 tw-mt-5 tw-text-2xl tw-font-medium">
+                    {live ? "Your call is live" : "Call received"}
+                  </h2>
                   <p className="tw-m-0 tw-max-w-[44ch] tw-text-base tw-leading-relaxed tw-text-white/55">
-                    We review every call before it goes live and reply within two days. Nothing is published
-                    automatically.
+                    {live
+                      ? "It is in the directory now, with its city, dates and apply link."
+                      : "The dates or link need a second look, so a human will check it before it goes up."}
                   </p>
                   <div className="tw-mt-6 tw-flex tw-flex-wrap tw-gap-3">
-                    <Link href="/hackathons" className="btn btn--primary">
-                      See the directory
-                    </Link>
+                    {live ? (
+                      <Link href={`/event/${live}`} className="btn btn--primary">
+                        Open the listing
+                      </Link>
+                    ) : (
+                      <Link href="/hackathons" className="btn btn--primary">
+                        See the directory
+                      </Link>
+                    )}
                     <Link href="/dashboard" className="btn btn--secondary">
                       Your desk
                     </Link>
@@ -162,7 +172,7 @@ export default async function Page({
                       </button>
                     </div>
                     <p className="tw-col-span-2 tw-m-0 tw-text-[12.5px] tw-leading-relaxed tw-text-white/45">
-                      We read every call and reply within two days.
+                      Real dates and an open deadline publish immediately; anything else is checked by hand.
                     </p>
                   </form>
                 </>

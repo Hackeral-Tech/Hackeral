@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Nigeria’s hackathon calendar.</strong><br />
-  Find open calls, track deadlines, prepare a submission and publish a reviewed listing.
+  Find open calls, track deadlines, prepare a submission and publish a verified listing.
 </p>
 
 <p align="center">
@@ -24,37 +24,39 @@
 
 Nigerian hackathons are announced across WhatsApp groups, campus flyers, X threads and Google Forms that close at midnight. Builders miss calls they would have entered; organisers chase submissions across DMs and spreadsheets.
 
-**Hackeral puts every call in one place.** Builders can find what is open, track the ones they care about, keep a preparation checklist and draft their submission. Organisers get a reviewed listing instead of another flyer lost in a group chat.
+**Hackeral puts every call in one place.** Builders can find what is open, track the ones they care about, keep a preparation checklist and draft their submission. Organisers get a verified listing instead of another flyer lost in a group chat.
 
-Live at **[hackeral.tech](https://hackeral.tech)**. The directory is intentionally empty until calls are reviewed and approved — nothing is published automatically.
+Live at **[hackeral.tech](https://hackeral.tech)**. Discovery runs on a schedule: the engine extracts each page, checks the city (or Remote), dates, deadline and duplicates, then publishes what passes — no manual verification per listing.
 
 ## What you can do
 
-- **Browse the directory** — filter by city, track and format, sorted by the nearest deadline.
-- **Open an event** — dates, eligibility, prize, venue, tracks, original apply link and a calendar file.
+- **Browse the directory** — filter by city, track, format, year and status, sorted by the nearest deadline.
+- **See the map** — the landing page plots open calls by Nigerian city, with remote calls in their own lane, and a “Latest open calls” section with each location.
+- **Open an event** — dates, eligibility, prize, venue, tracks, the organiser's apply link and a calendar file.
 - **Track a call** — save it, move it through Interested → Preparing → Submitted → Shortlisted → Won/Lost.
 - **Prepare** — a checklist per event, plus submission drafts with an AI outline.
-- **Submit a call** — organisers send the details; it enters the moderation queue.
-- **Discover** — search the open web with Exa/Tavily/Brave/Firecrawl, extract the page with Gemini, then review it.
-- **Moderate** — every listing, cover image and discovery candidate passes through `/admin` before it goes public.
+- **Have a profile** — a public GitHub-style page at `/u/handle` with avatar, bio, links and public submissions, plus `/dashboard/settings` for your handle, photo, sessions and “sign out of all devices”.
+- **Submit a call** — organisers send the details; open calls with real dates publish immediately.
+- **Discover** — search the open web with Exa/Tavily/Brave/Firecrawl, extract the page with Gemini, verify and publish through the engine.
+- **Run the engine** — `/admin/engine` shows runs, candidates, scores, discovery sources, verification reports and the configuration dials; the moderation queue only holds calls the engine could not verify.
 
 ## How publishing works
 
 ```
 organiser form ─┐
-web discovery ──┼─> submission / ingestion / draft
-AI extraction ──┘              │
-                               ▼
-                     admin review + cover image
-                               │  approve
-                               ▼
-                  event { status: "published" }
-                               │
-                               ▼
-             directory · event page · sitemap
+web discovery ──┼─> extraction ─> engine checks
+AI extraction ──┘                  │  city / Remote · dates · deadline
+                                   │  duplicate · confidence
+                                   ▼
+                        event { status: "published" }
+                                   │
+                                   ▼
+              directory · event page · sitemap · profile
 ```
 
-Discovery and extraction never publish. Firestore Security Rules deny direct browser access; the Next.js server uses the Firebase Admin SDK for every read and write.
+Anything that fails a check stays in the admin queue with the reason; nothing manual is required for the happy path. Firestore Security Rules deny direct browser access; the Next.js server uses the Firebase Admin SDK for every read and write.
+
+The engine itself is staged and deterministic: discover → fetch → extract with quoted evidence → seven verifiers (authenticity, relevance, application, deadline, location, prize, image, duplicate) → a 100-point weighted score → a decision. Publishing, retries, monitoring and lifecycle are separate jobs with locks and run logs; `/api/engine/run` is the daily cron, and `/admin/engine` is the console. Details in [docs/engine.md](docs/engine.md).
 
 ## Stack
 
@@ -96,6 +98,7 @@ Useful commands:
 ```bash
 npm run dev        # development
 npm run build      # production build
+npm test           # engine suite (76 tests)
 npx tsc --noEmit   # type-check
 vercel --prod      # deploy
 ```
@@ -104,33 +107,39 @@ vercel --prod      # deploy
 
 ```
 app/
-  page.tsx                 marketing home
+  page.tsx                 marketing home + Nigeria map + latest calls
   hackathons/              public directory
   event/[code]/            event page + tracker actions
   cities/[city]/           city pages
   organisers/[slug]/       organiser pages
   search/                  search UI
-  dashboard/               saved events, checklists, drafts
-  admin/                   moderation, drafts, discovery
+  u/[handle]/              public profile
+  dashboard/               saved events, checklists, drafts, settings
+  admin/                   moderation, engine console, drafts, discovery
   submit/                  organiser form
-  api/                     auth session, search, cron, uploads, health
+  api/                     auth session, search, engine jobs, cron, uploads, health
   auth/callback/            Firebase email link handler
-components/                header, footer, auth, directory, motion
+components/                header, footer, auth, directory, map, avatar, motion
 lib/
   firebase/                admin + browser SDK setup
   db.ts                    Firestore reads
   auth.ts                  session + roles
+  profile.ts               handles, public profiles, sessions
   discovery.ts             provider adapters
-  ingest.ts                fetch + Gemini extraction
+  ingest.ts                manual fetch + Gemini extraction
+  engine/                  discovery, verification, scoring, publishing, jobs
+  nigeria.ts               generated map geometry and city nodes
   storage.ts               B2 presigned uploads
+tests/                     engine suite (Vitest)
 firestore.rules            deny direct client access
 firestore.indexes.json
 docs/hero.png              README hero
+docs/engine.md             engine architecture
 ```
 
 ## Roadmap
 
-Already live: public listings, deadlines and prizes, organiser pages, admin moderation, discovery and submission queues.
+Already live: public listings, deadlines and prizes, organiser pages, the auto-publishing engine with verification and monitoring, public profiles, account settings and sessions, and the landing map.
 
 Next:
 

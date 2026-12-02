@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { sendEmail, welcomeEmail } from "@/lib/email";
+import { ensureHandle, recordSession } from "@/lib/profile";
 
 export async function POST(request: Request) {
   const auth = adminAuth();
@@ -45,8 +46,11 @@ export async function POST(request: Request) {
         await ref.set({
           email: decoded.email ?? null,
           fullName: decoded.name ?? "",
+          avatarUrl: typeof decoded.picture === "string" ? decoded.picture : "",
+          lastProvider: decoded.firebase?.sign_in_provider ?? "password",
           role: "builder",
           createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
         });
         if (decoded.email) {
           await sendEmail({
@@ -56,6 +60,13 @@ export async function POST(request: Request) {
           }).catch(() => undefined);
         }
       }
+      /* Every account gets a public @handle once, on its first sign-in. */
+      await ensureHandle(decoded.uid, { fullName: decoded.name, email: decoded.email }).catch(() => undefined);
+      await ref.set(
+        { lastProvider: decoded.firebase?.sign_in_provider ?? "password", lastLoginAt: new Date().toISOString() },
+        { merge: true },
+      );
+      await recordSession(db, decoded.uid, request).catch(() => undefined);
     } catch (error) {
       console.error("session: profile write failed", (error as { code?: string }).code);
     }

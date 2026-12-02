@@ -1,0 +1,47 @@
+name: Engine · monitor
+
+# Revisit published opportunities once a day: deadline moved, prize changed, event
+# cancelled, application link dead. Then close out anything whose dates have passed.
+# Each run checks a rotating slice, so a small monthly budget still covers the directory.
+
+on:
+  schedule:
+    - cron: "15 4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: engine-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Monitor published opportunities
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://hackeral.tech' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "CRON_SECRET secret is not set; refusing to call a protected endpoint."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --max-time 55 \
+            --retry 1 --retry-delay 10 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL}/api/engine/monitor?limit=8"
+
+      - name: Expire finished opportunities
+        if: always()
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://hackeral.tech' }}
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error \
+            --max-time 55 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL}/api/engine/expire"

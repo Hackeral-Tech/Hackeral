@@ -51,6 +51,8 @@ export function mapEventDoc(id: string, data: any): Hackathon {
     organizer: data.organizer ?? { slug: "organiser", name: "Organiser", city: data.city, bio: "" },
     schedule: Array.isArray(data.schedule) ? data.schedule : [],
     applyUrl: data.applyUrl || data.sourceUrl || "",
+    createdAt: data.createdAt ?? "",
+    publishedAt: data.publishedAt ?? "",
   };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

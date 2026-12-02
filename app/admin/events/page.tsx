@@ -16,10 +16,19 @@ export default async function AdminEventsPage({
   if (!db) return null;
   const sp = await searchParams;
 
-  const snap = await db.collection("events").where("status", "in", ["draft", "pending"]).get();
+  const [snap, autoSnap] = await Promise.all([
+    db.collection("events").where("status", "in", ["draft", "pending"]).get(),
+    db.collection("events").where("auto", "==", true).limit(30).get(),
+  ]);
   const events = snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a: any, b: any) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""))) as Array<Record<string, any>>;
+
+  const autoPublished = autoSnap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((event: any) => event.status === "published")
+    .sort((a: any, b: any) => String(b.publishedAt ?? "").localeCompare(String(a.publishedAt ?? "")))
+    .slice(0, 12) as Array<Record<string, any>>;
 
   return (
     <div className="tw-relative">
@@ -88,6 +97,56 @@ export default async function AdminEventsPage({
                 </div>
               </article>
             ))}
+          </div>
+
+          <div className="tw-mt-14 tw-border-t tw-border-white/10 tw-pt-8">
+            <div className="tw-flex tw-flex-wrap tw-items-baseline tw-justify-between tw-gap-3">
+              <div>
+                <h2 className="tw-m-0 tw-text-lg tw-font-medium">Auto-published calls</h2>
+                <p className="tw-mb-0 tw-mt-1 tw-max-w-[62ch] tw-text-sm tw-leading-relaxed tw-text-white/45">
+                  The engine verified these and put them live. You are not asked to approve them; archive anything
+                  that slipped through.
+                </p>
+              </div>
+              <span className="tw-rounded-full tw-border tw-border-white/10 tw-px-3 tw-py-1 tw-text-xs tw-text-white/45">
+                {autoPublished.length} shown
+              </span>
+            </div>
+
+            <div className="tw-mt-5 tw-grid tw-gap-3">
+              {autoPublished.length === 0 && (
+                <p className="tw-rounded-xl tw-border tw-border-white/10 tw-p-6 tw-text-sm tw-text-white/40">
+                  Nothing auto-published yet. The engine writes its first run to the discovery log.
+                </p>
+              )}
+              {autoPublished.map((e) => (
+                <article key={e.id} className="tw-rounded-2xl tw-border tw-border-white/10 tw-bg-white/[0.02] tw-p-5">
+                  <div className="tw-flex tw-flex-col tw-gap-4 md:tw-flex-row md:tw-items-start md:tw-justify-between">
+                    <div className="tw-min-w-0">
+                      <p className="tw-m-0 tw-font-mono tw-text-[10.5px] tw-text-white/35">
+                        engine · confidence {Math.round(Number(e.confidence ?? 0) * 100)}% ·{" "}
+                        {e.city === "Remote" ? "Remote" : e.city}
+                      </p>
+                      <Link href={`/event/${e.code}`} className="tw-mt-1 tw-block tw-text-lg tw-font-medium hover:tw-text-lime">
+                        {e.title}
+                      </Link>
+                      <p className="tw-mb-0 tw-mt-1 tw-text-[13px] tw-text-white/45">
+                        {e.start} → {e.end} · closes {e.deadline}
+                      </p>
+                      {e.sourceUrl && (
+                        <a href={e.sourceUrl} target="_blank" rel="noreferrer" className="tw-mt-1 tw-inline-block tw-break-all tw-text-[11px] tw-text-white/35 tw-underline">
+                          {e.sourceUrl}
+                        </a>
+                      )}
+                    </div>
+                    <form action={archiveEvent} className="tw-flex tw-flex-none">
+                      <input type="hidden" name="id" value={e.id} />
+                      <button className="btn btn--secondary tw-h-9 tw-px-3 tw-text-[12px]" type="submit">Archive</button>
+                    </form>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </div>
       </div>

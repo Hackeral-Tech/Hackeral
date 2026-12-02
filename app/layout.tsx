@@ -29,20 +29,20 @@ const mono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://hackeral.tech"),
-  title: "Hackeral: every hackathon in Nigeria",
+  title: "Hackeral: Every hackathon in Nigeria",
   description:
     "Find open hackathons across Nigeria, join a team and send one submission link judges can open. Every state and the FCT.",
   applicationName: "Hackeral",
   openGraph: {
     type: "website",
-    title: "Hackeral: every hackathon in Nigeria",
+    title: "Hackeral: Every hackathon in Nigeria",
     description:
       "Open hackathons, teams and one submission page judges can open. All 36 states and the FCT, on one calendar.",
-    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Hackeral, every hackathon in Nigeria" }],
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Hackeral: Every hackathon in Nigeria" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Hackeral: every hackathon in Nigeria",
+    title: "Hackeral: Every hackathon in Nigeria",
     description: "Open hackathons, teams and one submission page judges can open.",
     images: ["/og.jpg"],
   },

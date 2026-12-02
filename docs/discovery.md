@@ -110,27 +110,60 @@ Rules:
 
 - **Canonicalise** URLs (strip `utm_*`, `fbclid`, trailing slash) before storing.
 - **Score** by domain authority + “hackathon” keyword + how many providers returned it.
-- **Never publish automatically.** A wrong deadline is worse than a missing listing.
 - **Dedupe** on canonical URL, then on `(title, organiser, start date)`.
 - **Cache** page text so the same URL is not paid for twice.
 - **Cap** each run (e.g. 10 results per provider, 5 queries/day) so a misconfigured cron cannot burn credits.
 
+### 5.1 The engine (`lib/engine/`)
+
+The daily engine removes the per-listing review. It is a staged loop, not one function:
+
+```
+discover  ── 13 categories × 8 timeless phrasings, cursor rotated per run (Exa)
+   ▼
+candidate ── canonical URL, prefilter, excluded/social domains dropped
+   ▼
+fetch     ── direct fetch, JS fallback; page text + links + image kept as a source
+   ▼
+extract   ── Gemini returns every field with quoted evidence and a confidence
+   ▼
+verify    ── authenticity · relevance · application · deadline · location
+             prize · image · duplicate (seven modules, each pass/warn/fail)
+   ▼
+score     ── 100-point weighted rubric (source 25, application 20, relevance 15, …)
+   ▼
+decide    ── publish ≥ 85 · quarantine ≥ 70 · reject below with a real failure
+   ▼
+publish   ── a normal `events` doc + code + organiser + sources/versions
+```
+
+- **No human approval** on the happy path. Every run is logged in `discoveryJobs/{kind}/runs`;
+  candidates keep their verification result, score and decision.
+- **Remote calls** publish with `city: "Remote"`, `state: "Nigeria"`, `venue: "Online"`;
+  physical calls must survive the location module.
+- **Retries, monitoring and lifecycle** are separate jobs: `runRetries`, `runMonitor`,
+  `runClosingSoon` (deadline moved, link broken, event cancelled → versioned, retracted).
+- **Kill switch** — `engineConfig/config` sets `autoPublish: false` to turn the engine into a
+  queue that never publishes on its own.
+- **Undo** is one click: `/admin/events` lists everything the engine published with Archive.
+- **Run it now** from `/admin/engine`; the job routes are `/api/engine/{discover,extract,retry,monitor,run}`.
+
 ## 6. What is implemented
 
 - `lib/discovery.ts` — Exa, Tavily, Firecrawl, Brave adapters; canonical URLs; scoring;
-  `withoutYears`; `plannedQueries()`; `discoverMany()` for a multi-query sweep.
+  `withoutYears`; `plannedQueries()`; `discoverMany()` for a manual sweep.
+- `lib/engine/` — discovery, extraction, seven verifiers, scoring, decisions, publishing,
+  job locks, retries, monitoring and lifecycle, with Vitest coverage under `tests/`.
 - `supabase/migrations/0003_discovery.sql` — `discovery_queries`, `discovery_candidates`, RLS
   (legacy; the live app stores these in Firestore).
-- `/admin/discover` — one query or a broad sweep (core, closing, city, platform), inspect
-  candidates, queue or ignore.
-- “Queue” → `extractEventFromUrl` → `ingestion_items` → approve in `/admin`.
+- `/admin/discover` — run the engine, or one query / broad sweep, inspect candidates, queue or ignore.
+- `/admin/events` — drafts plus everything the engine auto-published, with Archive.
 - `/hackathons` — filters by search, city, track, format, year and status; count of open calls.
 - `/search` — plain-English filters, including a year (“Lagos in 2027”) kept out of the text query.
-- `lib/ingest.ts` — direct fetch, then Firecrawl scrape for JS pages, then LLM extraction.
-- `/api/cron/ingest` — daily run of enabled `ingestion_sources`.
+- `lib/ingest.ts` — the manual path: direct fetch, Firecrawl for JS pages, LLM extraction.
+- `/api/engine/run` — daily engine run (Vercel cron); `/api/cron/ingest` — daily run of enabled `ingestion_sources`.
 
-Not yet: Parallel adapter, saved search profiles, automatic scheduling of the sweep,
-per-provider cost accounting.
+Not yet: Parallel adapter, saved search profiles, per-provider cost accounting.
 
 ## 7. Keys
 

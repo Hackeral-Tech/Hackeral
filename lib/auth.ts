@@ -1,13 +1,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminAuth, adminDb } from "./firebase/admin";
+import { ensureHandle, mapProfile, type Profile } from "./profile";
 
-export type Profile = {
-  id: string;
-  email: string | null;
-  fullName: string | null;
-  role: "builder" | "organizer" | "admin";
-};
+export type { Profile };
 
 export type Session = {
   user: { uid: string; email: string | null } | null;
@@ -26,13 +22,20 @@ export async function getSession(): Promise<Session> {
   try {
     const decoded = await auth.verifySessionCookie(token, true);
     const snap = await db.collection("profiles").doc(decoded.uid).get();
-    const data = snap.data();
-    const profile: Profile = {
-      id: decoded.uid,
-      email: decoded.email ?? null,
-      fullName: (data?.fullName as string) ?? decoded.name ?? null,
-      role: (data?.role as Profile["role"]) ?? "builder",
-    };
+    const data = (snap.data() ?? {}) as Record<string, unknown>;
+    const profile = mapProfile(decoded.uid, {
+      ...data,
+      email: data.email ?? decoded.email ?? null,
+      fullName: data.fullName ?? decoded.name ?? "",
+      avatarUrl: data.avatarUrl ?? (typeof decoded.picture === "string" ? decoded.picture : ""),
+    });
+    if (!profile.handle) {
+      try {
+        profile.handle = await ensureHandle(decoded.uid, data);
+      } catch {
+        /* handled by the first request that can write */
+      }
+    }
     return { user: { uid: decoded.uid, email: decoded.email ?? null }, profile, db };
   } catch {
     return { user: null, profile: null, db };

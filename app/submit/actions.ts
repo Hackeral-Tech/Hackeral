@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { createEventFromApproval } from "@/lib/admin-events";
 import { adminDb } from "@/lib/firebase/admin";
 import { sendEmail, submissionReceived } from "@/lib/email";
 
@@ -29,7 +30,7 @@ export async function submitCall(formData: FormData) {
   const db = adminDb();
   if (!db) redirect("/submit?error=config");
 
-  await db.collection("submissions").add({
+  const ref = await db.collection("submissions").add({
     organiserName: data.organiser,
     email: data.email,
     payload: {
@@ -46,11 +47,44 @@ export async function submitCall(formData: FormData) {
     createdAt: new Date().toISOString(),
   });
 
+  /* Organisers are not a review queue either: if the call carries real dates and is still
+     open, it publishes immediately. Anything malformed stays for a human. */
+  const today = new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10);
+  const datesOk = /^\d{4}-\d{2}-\d{2}$/.test(data.start) && /^\d{4}-\d{2}-\d{2}$/.test(data.end) && /^\d{4}-\d{2}-\d{2}$/.test(data.deadline);
+  const open = data.deadline >= today;
+  const duplicate = await db.collection("events").where("sourceUrl", "==", data.link).limit(1).get();
+
+  let eventCode: string | null = null;
+  if (datesOk && open && duplicate.empty) {
+    const format = data.format === "Remote" ? "remote" : data.format === "Hybrid" ? "hybrid" : "in_person";
+    const created = await createEventFromApproval({
+      title: data.hackathon,
+      summary: data.notes || `${data.hackathon} in ${data.city}.`,
+      city: data.city,
+      state: "",
+      format,
+      start: data.start,
+      end: data.end,
+      deadline: data.deadline,
+      eligibility: data.notes || undefined,
+      applyUrl: data.link,
+      organizerName: data.organiser,
+      tracks: [],
+      source: "submission",
+      sourceUrl: data.link,
+      auto: true,
+    });
+    if (created.ok) {
+      eventCode = created.code;
+      await ref.update({ status: "auto-published", eventCode: created.code, publishedAt: new Date().toISOString() });
+    }
+  }
+
   await sendEmail({
     to: data.email,
-    subject: `We have ${data.hackathon}`,
+    subject: eventCode ? `${data.hackathon} is live on Hackeral` : `We have ${data.hackathon}`,
     html: submissionReceived(data.organiser, data.hackathon),
   });
 
-  redirect("/submit?sent=1");
+  redirect(eventCode ? `/submit?sent=1&live=${eventCode}` : "/submit?sent=1");
 }

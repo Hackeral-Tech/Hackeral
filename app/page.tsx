@@ -5,8 +5,9 @@ import Link from "next/link";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
 import HeroAtmosphere from "./components/HeroAtmosphere";
+import NigeriaMap from "./components/NigeriaMap";
 import { listEvents } from "@/lib/db";
-import { eventState, parts, shortDate } from "@/lib/events";
+import { dateRange, eventState, parts, shortDate } from "@/lib/events";
 
 const faqs = [
   { q: "Who can enter?", a: "Students, graduates and self-taught builders. Each call lists who is eligible." },
@@ -24,6 +25,12 @@ export default async function Page() {
     .filter((event) => ["open", "closing", "live"].includes(eventState(event).kind))
     .map((event) => {
       const start = parts(event.start);
+      const place =
+        event.format === "Remote"
+          ? "Remote"
+          : !event.state || event.state === "Nigeria" || event.state === event.city
+            ? event.city
+            : `${event.city}, ${event.state}`;
       return {
         code: event.code,
         year: Number(event.start.slice(0, 4)),
@@ -31,11 +38,25 @@ export default async function Page() {
         month: start.m,
         name: event.title,
         city: event.city,
+        citySlug: event.citySlug,
+        summary: event.summary,
+        format: event.format,
+        location: place,
+        dates: dateRange(event.start, event.end),
+        deadline: event.deadline,
+        createdAt: event.createdAt || "",
         meta: `${event.format} \u00b7 Teams of ${event.teamSize}`,
         track: event.tracks[0],
+        tracks: event.tracks.slice(0, 3),
         closes: `Closes ${shortDate(event.deadline)}`,
       };
     });
+
+  /* Latest first when the engine stamped a publish time; otherwise keep the deadline order
+     the directory already uses. */
+  const latest = [...calls]
+    .sort((a, b) => (a.createdAt && b.createdAt ? b.createdAt.localeCompare(a.createdAt) : 0))
+    .slice(0, 6);
 
   /* The season is read from the listings, never assumed. One year is a season;
      two or more become a span, the way organisers talk about them. */
@@ -134,6 +155,99 @@ export default async function Page() {
                 </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <NigeriaMap
+          calls={calls.map((c) => ({
+            city: c.city,
+            closes: c.closes,
+            href: `/cities/${c.citySlug}`,
+          }))}
+        />
+
+        <section className="section" id="latest" aria-labelledby="latest-h">
+          <div className="wrap">
+            <div className="section-head section-head--split">
+              <div>
+                <h2 id="latest-h">
+                  Latest open calls. <span className="muted">Physical in Nigeria, or remote.</span>
+                </h2>
+              </div>
+              <Link className="btn btn--secondary" href="/hackathons">
+                All open hackathons
+                <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                  <path className="m-arrow__stem" d="M1 6h8" />
+                  <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                </svg>
+              </Link>
+            </div>
+
+            {latest.length === 0 ? (
+              <div className="tw-rounded-2xl tw-border tw-border-white/10 tw-bg-white/[0.02] tw-p-8">
+                <p className="tw-m-0 tw-text-lg tw-text-white/75">The engine is mapping the first calls.</p>
+                <p className="tw-mb-5 tw-mt-2 tw-max-w-[56ch] tw-text-sm tw-leading-relaxed tw-text-white/45">
+                  Every listing carries its city — or Remote — plus real dates and a deadline. Nothing appears until it
+                  passes verification.
+                </p>
+                <Link href="/submit" className="btn btn--secondary">
+                  Post a call yourself
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div className="tw-grid tw-grid-cols-1 tw-gap-3 md:tw-grid-cols-2 lg:tw-grid-cols-3">
+                  {latest.map((c) => (
+                    <Link
+                      key={c.code}
+                      href={`/event/${c.code}`}
+                      className="tw-group tw-flex tw-flex-col tw-gap-4 tw-rounded-2xl tw-border tw-border-white/[0.1] tw-bg-gradient-to-br tw-from-white/[0.05] tw-to-white/[0.015] tw-p-5 tw-no-underline tw-transition-colors hover:tw-border-lime/30"
+                    >
+                      <div className="tw-flex tw-items-start tw-justify-between tw-gap-3">
+                        <span className="tw-inline-flex tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-white/10 tw-bg-white/[0.04] tw-px-2.5 tw-py-1 tw-text-[11px] tw-text-white/65">
+                          <svg viewBox="0 0 16 16" className="tw-h-3 tw-w-3" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+                            <path d="M8 14.5s5-4.4 5-8.2A5 5 0 0 0 3 6.3c0 3.8 5 8.2 5 8.2z" />
+                            <circle cx="8" cy="6.2" r="1.8" />
+                          </svg>
+                          {c.location}
+                        </span>
+                        <span className="tw-font-mono tw-text-[9.5px] tw-uppercase tw-tracking-[0.12em] tw-text-white/30">
+                          {c.format}
+                        </span>
+                      </div>
+
+                      <div>
+                        <p className="tw-m-0 tw-text-[18px] tw-font-medium tw-leading-snug tw-text-white tw-transition-colors group-hover:tw-text-lime">
+                          {c.name}
+                        </p>
+                        <p className="tw-mb-0 tw-mt-1.5 tw-line-clamp-2 tw-text-[13px] tw-leading-relaxed tw-text-white/45">
+                          {c.summary}
+                        </p>
+                      </div>
+
+                      <div className="tw-mt-auto tw-flex tw-items-center tw-justify-between tw-gap-3 tw-border-t tw-border-white/10 tw-pt-3">
+                        <span className="tw-text-[12px] tw-text-white/45">{c.dates}</span>
+                        <span className="tw-text-[11.5px] tw-text-lime">{c.closes}</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+
+                <div className="tw-mt-8 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
+                  <p className="tw-m-0 tw-max-w-[52ch] tw-text-[13px] tw-leading-relaxed tw-text-white/40">
+                    {calls.length} open {calls.length === 1 ? "call" : "calls"}, mapped by the engine and filtered by
+                    city, track, format and season on the directory.
+                  </p>
+                  <Link href="/hackathons" className="btn btn--primary">
+                    See all {calls.length} open {calls.length === 1 ? "hackathon" : "hackathons"}
+                    <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                      <path className="m-arrow__stem" d="M1 6h8" />
+                      <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                    </svg>
+                  </Link>
+                </div>
+              </>
+            )}
           </div>
         </section>
 

@@ -45,12 +45,13 @@ export default async function AdminPage({
                 Moderation
               </h1>
               <p className="tw-m-0 tw-text-sm tw-text-white/45">
-                {submissions.length} submissions · {items.length} ingested · nothing publishes without a review.
+                {submissions.length} submissions · {items.length} ingested · the engine publishes verified calls on its own.
               </p>
             </div>
             <div className="tw-flex tw-flex-wrap tw-gap-3">
               <Link href="/admin/events" className="btn btn--secondary">Drafts</Link>
-              <Link href="/admin/discover" className="btn btn--primary">Discover</Link>
+              <Link href="/admin/engine" className="btn btn--primary">Engine</Link>
+              <Link href="/admin/discover" className="btn btn--secondary">Discover</Link>
               <Link href="/hackathons" className="btn btn--secondary">View site</Link>
             </div>
           </header>
@@ -58,7 +59,7 @@ export default async function AdminPage({
           {notices.length > 0 && (
             <div className="tw-mt-6 tw-grid tw-gap-2">
               {notices.map((n) => (
-                <p key={n} className="tw-m-0 tw-rounded-lg tw-border tw-border-lime/25 tw-bg-lime/[0.06] tw-px-3 tw-py-2 tw-sm tw-text-lime">
+                <p key={n} className="tw-m-0 tw-rounded-lg tw-border tw-border-lime/25 tw-bg-lime/[0.06] tw-px-3 tw-py-2 tw-text-sm tw-text-lime">
                   {n}
                 </p>
               ))}
@@ -68,7 +69,7 @@ export default async function AdminPage({
           <section className="tw-mt-8 tw-rounded-2xl tw-border tw-border-white/10 tw-bg-white/[0.025] tw-p-5">
             <h2 className="tw-m-0 tw-text-lg tw-font-medium">Pull from the web</h2>
             <p className="tw-mb-4 tw-mt-1 tw-max-w-[64ch] tw-text-sm tw-leading-relaxed tw-text-white/45">
-              Paste a hackathon page. Gemini extracts one event and queues it; a human approves it.
+              Paste a hackathon page. Gemini extracts one event and queues it for review.
             </p>
             <form action={ingestUrl} className="tw-flex tw-flex-col tw-gap-2 sm:tw-flex-row">
               <input
