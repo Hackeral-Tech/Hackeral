@@ -65,7 +65,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       : "Signed in, but the session could not start. Check the Firebase service account.";
   };
 
-  const finish = async (user: User) => {
+  const finish = async (user: User, destination = next) => {
     const res = await fetch("/api/auth/session/", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -75,7 +75,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error ?? "session");
     }
-    router.push(next);
+    router.push(destination);
     router.refresh();
   };
 
@@ -109,7 +109,7 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
         const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name.trim()) await updateProfile(result.user, { displayName: name.trim() });
         await sendEmailVerification(result.user).catch(() => undefined);
-        await finish(result.user);
+        await finish(result.user, "/verify-email");
       } else {
         const result = await signInWithEmailAndPassword(auth, email.trim(), password);
         await finish(result.user);

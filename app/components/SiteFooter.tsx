@@ -41,6 +41,9 @@ function Columns() {
             <Link href="/#questions">Questions</Link>
           </li>
           <li>
+            <a href="https://status.hackeral.tech">Status</a>
+          </li>
+          <li>
             <a href="#top">Back to top</a>
           </li>
         </ul>

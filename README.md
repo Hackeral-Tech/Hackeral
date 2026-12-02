@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://hackeral.tech"><img alt="Live site" src="https://img.shields.io/badge/live-hackeral.tech-dafa9c?style=flat-square" /></a>
+  <a href="https://status.hackeral.tech"><img alt="Status" src="https://img.shields.io/badge/status-operational-dafa9c?style=flat-square" /></a>
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-000?style=flat-square&logo=nextdotjs&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" />
   <img alt="Firebase" src="https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=black" />
@@ -81,7 +82,7 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-You need Firebase and Backblaze B2 credentials for auth, writes and uploads. Without them the public pages render, sign-in says it is not configured, and the directory stays empty. See [.env.example](.env.example) and the maintainer runbook in [mechseiko.md](mechseiko.md).
+You need Firebase and Backblaze B2 credentials for auth, writes and uploads. Without them the public pages render, sign-in says it is not configured, and the directory stays empty. See [.env.example](.env.example).
 
 Deploy the Firestore rules and indexes:
 

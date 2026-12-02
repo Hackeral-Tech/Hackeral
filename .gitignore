@@ -16,6 +16,7 @@ firebase-debug.log
 serviceAccount*.json
 
 # local artifacts
+mechseiko.md
 shots/
 .taste-skill/
 *.log
