@@ -1,0 +1,542 @@
+export const dynamic = "force-dynamic";
+
+
+import Link from "next/link";
+import SiteHeader from "./components/SiteHeader";
+import SiteFooter from "./components/SiteFooter";
+import HeroAtmosphere from "./components/HeroAtmosphere";
+import { listEvents } from "@/lib/db";
+import { parts, shortDate } from "@/lib/events";
+
+const faqs = [
+  { q: "Who can enter?", a: "Students, graduates and self-taught builders. Each call lists who is eligible." },
+  { q: "Can I enter alone?", a: "Yes. Post the role you need, or enter solo when the organiser allows it." },
+  { q: "What counts as a hackathon?", a: "A timed build with a brief and judges, from 12 hours to two weeks." },
+  { q: "How are projects judged?", a: "On the organiser's rubric, published before the clock starts." },
+  { q: "Does Hackeral run hackathons?", a: "No. Organisers post and judge; Hackeral holds the listing and the submission." },
+  { q: "What does it cost?", a: "Free for builders. Organisers post a call at no cost." },
+];
+
+const monthDays = Array.from({ length: 28 }, (_, i) => i + 1);
+
+export default async function Page() {
+  const calls = (await listEvents()).map((event) => {
+    const start = parts(event.start);
+    return {
+      code: event.code,
+      day: start.d,
+      month: start.m,
+      name: event.title,
+      city: event.city,
+      meta: `${event.format} \u00b7 Teams of ${event.teamSize}`,
+      track: event.tracks[0],
+      closes: `Closes ${shortDate(event.deadline)}`,
+    };
+  });
+
+  return (
+    <>
+      <SiteHeader />
+
+      <main id="top">
+        <section className="hero hero--centred" data-enter aria-labelledby="hero-h">
+        <HeroAtmosphere />
+          <div className="wrap">
+            <div className="hero-text">
+              <div className="hero__c">
+                <Link className="pill" href="/hackathons">
+                  <span>2027 season</span>
+                  <span className="muted">See what&rsquo;s open</span>
+                </Link>
+                <h1 id="hero-h">Every hackathon in <span className="hero__accent">Nigeria</span></h1>
+                <p className="hero__lead">
+                  Find what&rsquo;s open, join a team and send one submission link judges can open. All 36 states and the
+                  FCT, on one calendar.
+                </p>
+                <div className="btn-row">
+                  <Link className="btn btn--primary" href="/hackathons">
+                    Find a hackathon
+                    <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                      <path className="m-arrow__stem" d="M1 6h8" />
+                      <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                    </svg>
+                  </Link>
+                  <Link className="btn btn--secondary" href="/submit">
+                    Host a hackathon
+                  </Link>
+                </div>
+              </div>
+
+              <div
+                className="hero__window"
+                role="img"
+                aria-label="Hackeral's open calls, from Lagos to Port Harcourt, with the dates and deadlines of each hackathon"
+              >
+                <div className="sky" aria-hidden="true">
+                  <span className="sky__sun" />
+                  <span className="sky__moon" />
+                  <span className="sky__ring" />
+                </div>
+                <div className="glass-app" aria-hidden="true">
+                  <div className="glass-app__bar">
+                    <span className="glass-app__dots">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span className="glass-app__brand">
+                      <img className="brand-logo brand-logo--sm" src="/hackeral-logo.png" alt="" width={16} height={16} />
+                      Hackeral
+                    </span>
+                    <span className="glass-app__search">Search 36 states</span>
+                    <span className="glass-app__me">H</span>
+                  </div>
+                  <div className="glass-app__filters">
+                    <span className="gchip is-on">All</span>
+                    <span className="gchip">Lagos</span>
+                    <span className="gchip">Abuja</span>
+                    <span className="gchip">Remote</span>
+                    <span className="gchip">Fintech</span>
+                    <span className="gchip">Health</span>
+                    <span className="glass-app__count">{calls.length} open</span>
+                  </div>
+                  <div className="glass-app__head">
+                    <span>Call</span>
+                    <span>City</span>
+                    <span>Deadline</span>
+                  </div>
+                  <div className="glass-app__list">
+                    {calls.map((c) => (
+                      <div className="grow" key={c.name}>
+                        <span className="grow__date">
+                          <b>{c.day}</b>
+                          {c.month}
+                        </span>
+                        <span className="grow__name">{c.name}</span>
+                        <span className="grow__city">{c.city}</span>
+                        <span className="grow__closes">{c.closes}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="hackathons" aria-labelledby="calls-h">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="calls-h">
+                Open hackathons. <span className="muted">Sorted by deadline.</span>
+              </h2>
+            </div>
+            <div className="grid grid--top calls-grid">
+              <div className="span-8">
+                <div className="calls">
+                  {calls.map((c) => (
+                    <Link className="call" href={`/event/${c.code}`} key={c.name}>
+                      <span className="call__date">
+                        <b>{c.day}</b>
+                        <span>{c.month}</span>
+                      </span>
+                      <div className="call__main" data-edge-free>
+                        <p className="call__name">{c.name}</p>
+                        <p>{c.meta}</p>
+                        <p className="call__mobile">
+                          {c.city} Â· {c.track}
+                        </p>
+                      </div>
+                      <span className="call__city">{c.city}</span>
+                      <span className="call__track">{c.track}</span>
+                      <span className="call__closes">
+                        <i aria-hidden="true" />
+                        {c.closes}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+                {calls.length === 0 && (
+                  <p className="calls__note">No approved listings yet. Every call is reviewed before it appears.</p>
+                )}
+                <p className="calls__note">
+                  Dates and deadlines come from each organiser.{" "}
+                  <a className="link" href="#how">
+                    How a call is listed
+                  </a>
+                </p>
+              </div>
+              {calls.some((c) => c.code === "402917") && (
+              <aside
+                className="span-4 start-9 call-feature"
+                role="img"
+                aria-label="The next deadline: Lagos Build Weekend on 12 February, applications closing 22 January"
+              >
+                <div className="cf" aria-hidden="true">
+                  <div className="cf__head">
+                    <span className="cf__label">Closing soon</span>
+                    <span className="cf__badge">9 days</span>
+                  </div>
+                  <p className="cf__date">
+                    <b>12</b>
+                    <span>February 2027</span>
+                  </p>
+                  <p className="cf__name">Lagos Build Weekend</p>
+                  <p className="cf__meta">Lagos Â· 48 hours Â· Teams of 2â€“4</p>
+                  <div className="cf__tracks">
+                    <span>Fintech</span>
+                    <span>Payments</span>
+                    <span>Identity</span>
+                  </div>
+                  <div className="cf__cal">
+                    <div className="calendar__head">
+                      <span className="calendar__month">February</span>
+                      <span className="calendar__count">3 calls</span>
+                    </div>
+                    <div className="calendar__days">
+                      {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+                        <span key={i}>{d}</span>
+                      ))}
+                    </div>
+                    <div className="calendar__grid">
+                      {monthDays.map((d) => (
+                        <span
+                          key={d}
+                          className={
+                            d === 12 ? "is-on" : [12, 20, 26].includes(d) ? "has-call" : undefined
+                          }
+                        >
+                          {d}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="cf__foot">
+                    <span>Applications close</span>
+                    <b>22 Jan, 23:59 WAT</b>
+                  </div>
+                </div>
+              </aside>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="how" data-moment="pinned-chapters" aria-labelledby="how-h">
+          <div className="wrap mo-pc__grid">
+            <div className="mo-pc__text">
+              <h2 id="how-h">From open call to submission</h2>
+              <ol className="mo-pc__steps">
+                <li className="mo-pc__step">
+                  <h3>Find the brief</h3>
+                  <p>
+                    Filter by city, track and date. Every call shows its real deadline and what judges score.
+                  </p>
+                  <figure className="mo-pc__visual mock-frame" role="img" aria-label="Filtering open calls by track and city">
+                    <div className="mock" aria-hidden="true">
+                      <div className="mock__bar">
+                        <span className="mock__dots">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        Open calls
+                        <span className="mock__bar-r">5</span>
+                      </div>
+                      <div className="mock__search">
+                        <span>Search calls</span>
+                        <kbd>âŒ˜ K</kbd>
+                      </div>
+                      <div className="mock__chips">
+                        <span className="is-on">All</span>
+                        <span>Lagos</span>
+                        <span>Kano</span>
+                        <span>Health</span>
+                        <span>Agri</span>
+                      </div>
+                      <div className="mock__list">
+                        <div className="mock__row">
+                          <span className="mock__name">Agri call</span>
+                          <span className="mock__meta">Kano Â· 20 Feb</span>
+                          <span className="mock__tag">Agri</span>
+                        </div>
+                        <div className="mock__row">
+                          <span className="mock__name">Health call</span>
+                          <span className="mock__meta">Abuja Â· 26 Feb</span>
+                          <span className="mock__tag">Health</span>
+                        </div>
+                        <div className="mock__row">
+                          <span className="mock__name">Build weekend</span>
+                          <span className="mock__meta">Lagos Â· 12 Feb</span>
+                          <span className="mock__tag">Fintech</span>
+                        </div>
+                      </div>
+                    </div>
+                  </figure>
+                </li>
+                <li className="mo-pc__step">
+                  <h3>Build the team</h3>
+                  <p>
+                    Post the role you need â€” a backend, a designer, a translator â€” and join a team before the clock
+                    starts.
+                  </p>
+                  <figure className="mo-pc__visual mock-frame" role="img" aria-label="A team for the Agri call with three roles filled">
+                    <div className="mock" aria-hidden="true">
+                      <div className="mock__bar">
+                        <span className="mock__dots">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        Agri call
+                        <span className="mock__bar-r">Team</span>
+                      </div>
+                      <div className="mock__team">
+                        <div className="mock__person">
+                          <i className="av av--a">A</i>
+                          <span>
+                            Amaka
+                            <small>Backend</small>
+                          </span>
+                          <b>In</b>
+                        </div>
+                        <div className="mock__person">
+                          <i className="av av--b">T</i>
+                          <span>
+                            Tunde
+                            <small>Design</small>
+                          </span>
+                          <b>In</b>
+                        </div>
+                        <div className="mock__person">
+                          <i className="av av--c">+</i>
+                          <span>
+                            Open
+                            <small>Data / ML</small>
+                          </span>
+                          <b className="is-open">Join</b>
+                        </div>
+                      </div>
+                      <div className="mock__msg">
+                        <i className="av av--a">A</i>
+                        <span>Need someone for the yield model before Friday.</span>
+                      </div>
+                    </div>
+                  </figure>
+                </li>
+                <li className="mo-pc__step">
+                  <h3>Send one link</h3>
+                  <p>
+                    Repo, demo and write-up on one page. Judges open it without an account, and it stays on your
+                    profile.
+                  </p>
+                  <figure className="mo-pc__visual mock-frame" role="img" aria-label="A submission page with the repository, demo video and write-up complete">
+                    <div className="mock" aria-hidden="true">
+                      <div className="mock__bar">
+                        <span className="mock__dots">
+                          <i />
+                          <i />
+                          <i />
+                        </span>
+                        Submission
+                        <span className="mock__bar-r">Draft</span>
+                      </div>
+                      <div className="mock__checks">
+                        <div className="mock__check">
+                          <i className="tick" />
+                          <span>
+                            Repository<small>agri-yield</small>
+                          </span>
+                        </div>
+                        <div className="mock__check">
+                          <i className="tick" />
+                          <span>
+                            Demo video<small>2:14</small>
+                          </span>
+                        </div>
+                        <div className="mock__check">
+                          <i className="tick" />
+                          <span>
+                            Write-up<small>1,200 words</small>
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mock__cta">Submit project</div>
+                    </div>
+                  </figure>
+                </li>
+              </ol>
+            </div>
+            <div className="mo-pc__visuals frame" />
+          </div>
+        </section>
+
+        <section className="section ground-inverse" id="organisers" aria-labelledby="org-h">
+          <div className="wrap">
+            <div className="grid grid--top org-grid">
+              <div className="span-5">
+                <h2 id="org-h">
+                  Run the weekend without the spreadsheet.{" "}
+                  <span className="muted">Publish, collect and score in one console.</span>
+                </h2>
+                <p className="t-lead">
+                  Post the call, take every submission in one queue and mark it against your own rubric. Results go
+                  live the same night.
+                </p>
+                <ol className="org-steps">
+                  <li>
+                    <span>01</span>
+                    <div>
+                      <h3>Publish the call</h3>
+                      <p>Dates, tracks, eligibility and one link to share.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span>02</span>
+                    <div>
+                      <h3>Collect the work</h3>
+                      <p>Repo, demo and write-up in a page judges can open.</p>
+                    </div>
+                  </li>
+                  <li>
+                    <span>03</span>
+                    <div>
+                      <h3>Score and publish</h3>
+                      <p>Your rubric, every judge&rsquo;s notes, results on one screen.</p>
+                    </div>
+                  </li>
+                </ol>
+                <a className="link org-link" href="mailto:organisers@hackeral.example">
+                  Talk to the Hackeral team
+                </a>
+              </div>
+              <div className="span-6 start-7 org-console" role="img" aria-label="The organiser console: submissions scored against a rubric, with results published">
+                <div className="console" aria-hidden="true">
+                  <div className="console__bar">
+                    <span className="console__dots">
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <span>Agri call Â· judging</span>
+                    <span className="console__pill">Rubric v2</span>
+                  </div>
+                  <div className="console__stats">
+                    <div>
+                      <b>128</b>
+                      <span>Submissions</span>
+                    </div>
+                    <div>
+                      <b>6</b>
+                      <span>Judges</span>
+                    </div>
+                    <div>
+                      <b>4</b>
+                      <span>Criteria</span>
+                    </div>
+                  </div>
+                  <div className="console__head">
+                    <span>Team</span>
+                    <span>Track</span>
+                    <span>Score</span>
+                  </div>
+                  {[
+                    ["Kano Grid", "Agri", "9.1"],
+                    ["Ajo Labs", "Fintech", "8.7"],
+                    ["Sahel Data", "Agri", "8.4"],
+                    ["Lagos Loop", "Health", "7.9"],
+                  ].map(([team, track, score], i) => (
+                    <div className="console__row" key={team}>
+                      <span>
+                        <i className={`av av--${["a", "b", "c", "d"][i]}`}>{team.charAt(0)}</i>
+                        {team}
+                      </span>
+                      <span>{track}</span>
+                      <span className="console__score">{score}</span>
+                    </div>
+                  ))}
+                  <div className="console__rubric">
+                    <span>Problem fit</span>
+                    <i>
+                      <b style={{ width: "86%" }} />
+                    </i>
+                    <span>Execution</span>
+                    <i>
+                      <b style={{ width: "72%" }} />
+                    </i>
+                    <span>Demo</span>
+                    <i>
+                      <b style={{ width: "91%" }} />
+                    </i>
+                  </div>
+                  <div className="console__cta">Publish results</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="questions" aria-labelledby="faq-h">
+          <div className="wrap">
+            <div className="section-head">
+              <h2 id="faq-h">Questions people ask</h2>
+            </div>
+            <div className="grid grid--top faq-grid">
+              <div className="span-7 faq">
+                {faqs.map((f) => (
+                  <div className="faq__item" key={f.q} data-edge-free>
+                    <h3>{f.q}</h3>
+                    <p>{f.a}</p>
+                  </div>
+                ))}
+              </div>
+              <aside
+                className="span-4 start-9 faq-card"
+                role="img"
+                aria-label="What every listing carries: the deadline, eligibility, tracks and the judging rubric"
+              >
+                <div className="qcard" aria-hidden="true">
+                  <p className="qcard__label">Every listing carries</p>
+                  <ul>
+                    <li>
+                      <i className="tick" />
+                      <span>
+                        Deadline
+                        <small>Set by the organiser</small>
+                      </span>
+                    </li>
+                    <li>
+                      <i className="tick" />
+                      <span>
+                        Eligibility
+                        <small>Who can enter</small>
+                      </span>
+                    </li>
+                    <li>
+                      <i className="tick" />
+                      <span>
+                        Tracks
+                        <small>What to build</small>
+                      </span>
+                    </li>
+                    <li>
+                      <i className="tick" />
+                      <span>
+                        Rubric
+                        <small>How it is scored</small>
+                      </span>
+                    </li>
+                  </ul>
+                  <p className="qcard__note">No account needed to read a brief.</p>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </>
+  );
+}
+

@@ -1,0 +1,35 @@
+type Mail = { to: string; subject: string; html: string };
+
+export async function sendEmail(mail: Mail) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return false;
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM ?? "Hackeral <hello@hackeral.tech>",
+        to: mail.to,
+        subject: mail.subject,
+        html: mail.html,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export function submissionReceived(name: string, event: string) {
+  return `
+    <div style="font-family:system-ui,sans-serif;background:#0f0f0f;color:#f4f1e8;padding:32px">
+      <p style="font-size:20px;margin:0 0 12px">Hackeral</p>
+      <h1 style="font-size:26px;margin:0 0 12px">We have ${event}</h1>
+      <p style="margin:0 0 8px;color:#c9cdc5">Thanks, ${name}. A human reads every call before it goes live.</p>
+      <p style="margin:0;color:#8f8f8f">We reply within two days. If we need a missing date or link, we will ask.</p>
+    </div>`;
+}

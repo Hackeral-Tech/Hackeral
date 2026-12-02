@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+
+# next
+.next/
+out/
+
+# vercel
+.vercel
+
+# env and secrets
+.env*
+!.env.example
+firebase-debug.log
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+
+# local artifacts
+shots/
+.taste-skill/
+*.log
+.DS_Store

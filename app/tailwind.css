@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* No full preflight: the kit owns the base. Only the border default Tailwind's
+   border utilities expect, so `tw-border` draws without `tw-border-solid`. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-width: 0;
+    border-style: solid;
+  }
+}

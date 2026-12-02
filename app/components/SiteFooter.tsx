@@ -1,0 +1,124 @@
+import Link from "next/link";
+
+function Columns() {
+  return (
+    <div className="grid">
+      <div className="span-4 stack-4">
+        <p className="footer__lede">Nigeria&rsquo;s hackathon calendar, from open call to results.</p>
+      </div>
+      <div className="span-2 footer__col">
+        <h3>Build</h3>
+        <ul>
+          <li>
+            <Link href="/hackathons">Hackathons</Link>
+          </li>
+          <li>
+            <Link href="/#how">Teams</Link>
+          </li>
+          <li>
+            <Link href="/#how">Submissions</Link>
+          </li>
+        </ul>
+      </div>
+      <div className="span-2 footer__col">
+        <h3>Host</h3>
+        <ul>
+          <li>
+            <Link href="/submit">Post a call</Link>
+          </li>
+          <li>
+            <Link href="/#organisers">Judging</Link>
+          </li>
+          <li>
+            <Link href="/#organisers">Results</Link>
+          </li>
+        </ul>
+      </div>
+      <div className="span-2 footer__col">
+        <h3>About</h3>
+        <ul>
+          <li>
+            <Link href="/#questions">Questions</Link>
+          </li>
+          <li>
+            <a href="#top">Back to top</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function Legal() {
+  return (
+    <div className="footer__legal">
+      <span>&copy; 2027 Hackeral</span>
+      <div className="socials" />
+    </div>
+  );
+}
+
+export default function SiteFooter({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <footer
+        id="contact"
+        className="footer tw-border-t tw-border-white/10 tw-py-16 md:tw-py-20"
+        aria-labelledby="close-h"
+      >
+        <div className="wrap">
+          <div className="tw-mb-12 tw-flex tw-flex-col tw-gap-6 md:tw-flex-row md:tw-items-end md:tw-justify-between">
+            <div>
+              <h2 id="close-h" className="tw-m-0 tw-max-w-[18ch]">
+                Find your next hackathon
+              </h2>
+              <p className="tw-mb-0 tw-mt-3 tw-text-[18px] tw-text-white/65">
+                All 36 states and the FCT, one calendar.
+              </p>
+            </div>
+            <Link className="btn btn--primary" href="/hackathons">
+              Find a hackathon
+              <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                <path className="m-arrow__stem" d="M1 6h8" />
+                <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+              </svg>
+            </Link>
+          </div>
+          <Columns />
+          <div className="tw-mt-10">
+            <Legal />
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
+  return (
+    <footer className="footer closing footer--dark" id="contact" aria-labelledby="close-h">
+      <div className="wrap">
+        <div className="closing__cta close--word">
+          <div className="section-head--split">
+            <div>
+              <h2 id="close-h">Find your next hackathon</h2>
+              <p className="t-lead">All 36 states and the FCT, one calendar.</p>
+            </div>
+            <Link className="btn btn--primary" href="/hackathons">
+              Find a hackathon
+              <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                <path className="m-arrow__stem" d="M1 6h8" />
+                <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+              </svg>
+            </Link>
+          </div>
+          <p className="close__word" aria-hidden="true">
+            Hackeral
+          </p>
+        </div>
+        <div className="closing__links">
+          <Columns />
+          <Legal />
+        </div>
+      </div>
+    </footer>
+  );
+}
