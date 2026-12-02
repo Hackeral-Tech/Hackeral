@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb, firebaseAdminConfigured } from "@/lib/firebase/admin";
-import { storageConfigured } from "@/lib/storage";
+import { storageConfigured, storageHealthy } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +25,7 @@ export async function GET() {
     firestore,
     firestoreError,
     project: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? null,
-    storage: storageConfigured(),
+    storageConfigured: storageConfigured(),
+    storage: await storageHealthy(),
   });
 }

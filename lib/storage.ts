@@ -1,4 +1,4 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const endpoint = process.env.B2_ENDPOINT;
@@ -50,4 +50,28 @@ export async function presignImageRead(key: string) {
   if (!storageConfigured()) throw new Error("storage-not-configured");
   const command = new GetObjectCommand({ Bucket: bucket, Key: key });
   return getSignedUrl(client(), command, { expiresIn: 3600 });
+}
+
+export async function storageHealthy() {
+  if (!storageConfigured()) {
+    console.error("B2 config incomplete", {
+      endpoint: Boolean(endpoint),
+      bucket: Boolean(bucket),
+      keyId: Boolean(keyId),
+      appKey: Boolean(appKey),
+      publicBase: Boolean(publicBase),
+      privateMode,
+    });
+    return false;
+  }
+  try {
+    await client().send(new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 }));
+    return true;
+  } catch (error) {
+    console.error("B2 health check failed", {
+      name: (error as { name?: string }).name,
+      status: (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode,
+    });
+    return false;
+  }
 }
