@@ -1,6 +1,5 @@
 import type { Hackathon, Organizer } from "./events";
 import { isDate } from "./events";
-import { sampleEvents } from "./seed-events";
 import { adminDb } from "./firebase/admin";
 
 export type City = { slug: string; name: string; state: string };
@@ -45,7 +44,6 @@ export function mapEventDoc(id: string, data: any): Hackathon {
     organizer: data.organizer ?? { slug: "organiser", name: "Organiser", city: data.city, bio: "" },
     schedule: Array.isArray(data.schedule) ? data.schedule : [],
     applyUrl: data.applyUrl || data.sourceUrl || "",
-    sample: Boolean(data.sample),
     createdAt: data.createdAt ?? "",
     publishedAt: data.publishedAt ?? "",
   };
@@ -58,19 +56,13 @@ export async function listEvents(): Promise<Hackathon[]> {
 
   try {
     const snap = await db.collection("events").where("status", "==", "published").get();
-    if (snap.empty) return sampleEvents;
-    const live = snap.docs
+    if (snap.empty) return [];
+    return snap.docs
       .map((doc) => mapEventDoc(doc.id, doc.data()))
       /* A listing without real dates cannot be shown honestly — it cannot be sorted, and
        * "closes in 0 days" would be a lie. Drop it rather than crash the page. */
       .filter((event) => isDate(event.start) && isDate(event.end) && isDate(event.deadline))
       .sort((a, b) => a.deadline.localeCompare(b.deadline));
-
-    /* While the engine is still filling the directory, pad it with clearly-marked samples
-     * so a new visitor sees what Hackeral is for. */
-    if (live.length >= 8) return live;
-    const codes = new Set(live.map((event) => event.code));
-    return [...live, ...sampleEvents.filter((event) => !codes.has(event.code))].slice(0, 12);
   } catch {
     return [];
   }
@@ -91,7 +83,7 @@ export async function getEventByCode(code: string): Promise<Hackathon | undefine
       /* fall through */
     }
   }
-  return sampleEvents.find((event) => event.code === code);
+  return undefined;
 }
 
 export async function getEventIdByCode(code: string): Promise<string | null> {

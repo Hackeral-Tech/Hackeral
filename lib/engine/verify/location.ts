@@ -42,7 +42,10 @@ export function verifyLocation(ctx: VerifyContext): VerificationModule {
     /* Physical or hybrid: we need a place, and it has to be in Nigeria. */
     if (!city && !state && !country) {
       findings.push(finding("location.no_place", "fail", "No city, state or country is stated for a physical event."));
-    } else if (!isNigerianPlace([city, state, country]) && !/\bnigeria\b/.test(text)) {
+    } else if (!isNigerianPlace([city, state, country])) {
+      /* The *location fields* must be Nigerian. A page that merely mentions Nigeria
+       * somewhere (a sponsors list, "open to developers worldwide") is not a Nigerian
+       * event — that is how a Santa Clara hackathon got published once. */
       const africaOpen = ctx.config.categories.includes("africa-open") && /\b(nigerians?|africa)\b/.test(text);
       if (africaOpen) {
         findings.push(

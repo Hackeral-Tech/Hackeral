@@ -54,11 +54,6 @@ export default async function Page({
                   : `Nothing open in ${nearCity.name} right now — every call in Nigeria is still below.`
                 : "Every open call in Nigeria, sorted by deadline."}
             </p>
-            {events.some((event) => event.sample) && (
-              <p className="tw-m-0 tw-max-w-[58ch] tw-rounded-lg tw-border tw-border-amber-400/25 tw-bg-amber-400/[0.06] tw-px-3 tw-py-2 tw-text-[12.5px] tw-text-amber-200">
-                Some calls here are sample listings, shown while the engine fills the directory.
-              </p>
-            )}
             {nearCity && (
               <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-3">
                 <Link href="/hackathons" className="tw-text-[13px] tw-text-white/55 tw-underline hover:tw-text-lime">

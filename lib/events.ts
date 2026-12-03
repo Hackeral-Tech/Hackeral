@@ -39,8 +39,6 @@ export type Hackathon = {
   schedule: ScheduleDay[];
   applyUrl?: string;
   coverUrl?: string | null;
-  /** A sample listing, shown while the engine fills the directory. */
-  sample?: boolean;
   createdAt?: string;
   publishedAt?: string;
 };

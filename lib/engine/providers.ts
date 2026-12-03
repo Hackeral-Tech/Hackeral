@@ -58,6 +58,13 @@ export const exaProvider: DiscoveryProvider = {
     const key = process.env.EXA_API_KEY;
     if (!key) return { results: [], costDollars: null, requestId: null, error: "EXA_API_KEY is not set" };
 
+    /* Ask for pages published recently. Without this the index keeps returning calls that
+     * closed months ago: we pay to fetch them, pay a model call to read them, and then
+     * reject them on the deadline. Eight months is long enough to catch a season that is
+     * still open and short enough to skip last year's round. */
+    const recencyDays = Number(process.env.EXA_RECENCY_DAYS ?? 240) || 240;
+    const since = new Date(Date.now() - recencyDays * 86_400_000).toISOString();
+
     try {
       const response = await fetch("https://api.exa.ai/search", {
         method: "POST",
@@ -68,6 +75,7 @@ export const exaProvider: DiscoveryProvider = {
           query,
           numResults: opts.numResults ?? 10,
           type: "auto",
+          startPublishedDate: since,
           // Page content comes back with the result, so we do not pay for a second fetch
           // just to find out whether a URL is relevant.
           contents: { text: { maxCharacters: 2_500 }, imageLinks: 2, livecrawl: "fallback" },

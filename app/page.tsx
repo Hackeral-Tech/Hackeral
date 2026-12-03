@@ -6,9 +6,9 @@ import SiteHeader from "./components/SiteHeader";
 import Intro from "./components/Intro";
 import SiteFooter from "./components/SiteFooter";
 import HeroAtmosphere from "./components/HeroAtmosphere";
+import NigeriaMap from "./components/NigeriaMap";
 import EngineTick from "./components/EngineTick";
-import NearMe from "./components/NearMe";
-import { listEvents } from "@/lib/db";
+import NearMe from "./components/NearMe";import { listEvents } from "@/lib/db";
 import { dateRange, eventState, parts, shortDate } from "@/lib/events";
 
 const faqs = [
@@ -49,7 +49,6 @@ export default async function Page() {
         deadline: event.deadline,
         createdAt: event.createdAt || "",
         coverUrl: event.coverUrl ?? null,
-        sample: event.sample ?? false,
         meta: `${event.format} \u00b7 Teams of ${event.teamSize}`,
         track: event.tracks[0],
         tracks: event.tracks.slice(0, 3),
@@ -164,6 +163,15 @@ export default async function Page() {
           </div>
         </section>
 
+        <NigeriaMap
+          calls={calls.map((c) => ({
+            city: c.city,
+            state: c.state,
+            closes: c.closes,
+            href: `/cities/${c.citySlug}`,
+          }))}
+        />
+
         <section className="section" id="latest" aria-labelledby="latest-h">
           <div className="wrap">
             <div className="section-head section-head--split">
@@ -183,13 +191,6 @@ export default async function Page() {
                 </Link>
               </div>
             </div>
-
-            {latest.some((c) => c.sample) && (
-              <p className="tw-mb-4 tw-mt-0 tw-rounded-lg tw-border tw-border-amber-400/25 tw-bg-amber-400/[0.06] tw-px-3 tw-py-2 tw-text-[12.5px] tw-text-amber-200">
-                Some calls below are sample listings, shown while the engine fills the directory.
-                They are marked <span className="tw-font-mono tw-text-[11px]">SAMPLE</span>.
-              </p>
-            )}
 
             {latest.length === 0 ? (
               <div className="tw-rounded-2xl tw-border tw-border-white/10 tw-bg-white/[0.02] tw-p-8">
@@ -229,7 +230,7 @@ export default async function Page() {
                           {c.location}
                         </span>
                         <span className="tw-font-mono tw-text-[9.5px] tw-uppercase tw-tracking-[0.12em] tw-text-white/30">
-                          {c.sample ? "SAMPLE" : c.format}
+                          {c.format}
                         </span>
                       </div>
 
@@ -362,7 +363,7 @@ export default async function Page() {
           </div>
         </section>
 
-        <section className="section" id="how" data-moment="pinned-chapters" aria-labelledby="how-h">
+        <section className="section" id="how" aria-labelledby="how-h">
           <div className="wrap mo-pc__grid">
             <div className="mo-pc__text">
               <h2 id="how-h">From open call to submission</h2>
