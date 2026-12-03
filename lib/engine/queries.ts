@@ -199,7 +199,25 @@ export function buildQuery(category: CategoryDef, variationId: string): string {
   return withoutYears(`${category.subject} ${geo} ${variation.tail}`);
 }
 
-/** Every query the engine knows how to ask: 13 categories x 8 phrasings. */
+/** Cities with real hackathon scenes. A physical event is announced by its city, not by
+ *  "Nigeria", so these queries are how the directory finds anything you can attend. */
+export const CITIES = [
+  "Lagos", "Abuja", "Kano", "Port Harcourt", "Ibadan", "Enugu", "Kaduna", "Benin City",
+];
+
+const CITY_VARIATIONS = [
+  { id: "applications-open", tail: "hackathon applications open" },
+  { id: "call-for-applications", tail: "innovation challenge call for applications" },
+] as const;
+
+/** `Lagos` -> `lagos`, `Port Harcourt` -> `port-harcourt` */
+const citySlug = (city: string) => city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+/**
+ * Every query the engine knows how to ask: the 13 categories × 8 phrasings, plus one
+ * city-anchored pair per city. Without the city queries the finder only ever hears about
+ * global online competitions that happen to accept Nigerians.
+ */
 export function planQueries(categoryIds?: string[]): PlannedQuery[] {
   const wanted = categoryIds?.length
     ? CATEGORIES.filter((category) => categoryIds.includes(category.id))
@@ -212,6 +230,16 @@ export function planQueries(categoryIds?: string[]): PlannedQuery[] {
         category: category.id,
         variation: variation.id,
         query: buildQuery(category, variation.id),
+      });
+    }
+  }
+  for (const city of CITIES) {
+    for (const variation of CITY_VARIATIONS) {
+      plan.push({
+        id: `city-${citySlug(city)}__${variation.id}`,
+        category: `city-${citySlug(city)}`,
+        variation: variation.id,
+        query: withoutYears(`${city} ${variation.tail}`),
       });
     }
   }
@@ -236,7 +264,26 @@ export function selectQueries(plan: PlannedQuery[], limit: number, cursor = 0): 
     else byCategory.set(query.category, [query]);
   }
 
-  const categoryOrder = [...byCategory.keys()];
+  /* City queries are interleaved rather than appended: at the end of the list a six-query
+   * budget would never reach them, and physical events live behind city names. One city
+   * query for every two category queries. */
+  const allIds = [...byCategory.keys()];
+  const cityIds = allIds.filter((id) => id.startsWith("city-"));
+  const subjectIds = allIds.filter((id) => !id.startsWith("city-"));
+  const categoryOrder: string[] = [];
+  let cityIndex = 0;
+  let subjectIndex = 0;
+  while (cityIndex < cityIds.length || subjectIndex < subjectIds.length) {
+    for (let taken = 0; taken < 2 && subjectIndex < subjectIds.length; taken += 1) {
+      categoryOrder.push(subjectIds[subjectIndex]);
+      subjectIndex += 1;
+    }
+    if (cityIndex < cityIds.length) {
+      categoryOrder.push(cityIds[cityIndex]);
+      cityIndex += 1;
+    }
+  }
+
   const perCategory = Math.max(
     ...categoryOrder.map((id) => byCategory.get(id)?.length ?? 0),
   );

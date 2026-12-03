@@ -10,15 +10,17 @@
 
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
-import { runExtractJob } from "@/lib/engine/jobs";
+import { runDiscoverJob, runExtractJob } from "@/lib/engine/jobs";
 import { COLLECTIONS, getEngineConfig } from "@/lib/engine/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const COOLDOWN_MS = 5 * 60_000;
+const COOLDOWN_MS = 2 * 60_000;
+/** How often a tick is allowed to go looking for new pages rather than process the queue. */
+const DISCOVER_EVERY_MS = 2 * 60 * 60_000;
 
-async function tick() {
+async function tick(request: Request) {
   const db = adminDb();
   if (!db) return NextResponse.json({ ok: false, error: "not configured" }, { status: 503 });
 
@@ -35,15 +37,36 @@ async function tick() {
   }
 
   const config = await getEngineConfig(db);
-  const run = await runExtractJob({ db, config, maxCandidates: 3, timeBudgetMs: 40_000, revalidate: true });
+  const mode = new URL(request.url).searchParams.get("mode");
 
-  return NextResponse.json({ ok: run.ok, counters: run.counters });
+  /* Mostly process; every couple of hours, go looking. Processing only ever drains a queue,
+   * and discovery only ever grows one — alternating is what keeps the directory both full
+   * and fresh without anyone deciding which. */
+  const discoverRef = db.collection(COLLECTIONS.state).doc("discover");
+  let dueDiscovery = false;
+  try {
+    const snap = await discoverRef.get();
+    dueDiscovery = Date.now() - (Date.parse(String(snap.data()?.at ?? "")) || 0) > DISCOVER_EVERY_MS;
+    if (dueDiscovery) await discoverRef.set({ at: new Date().toISOString() }, { merge: true });
+  } catch {
+    /* fall through to processing */
+  }
+
+  const run = mode === "discover" || (!mode && dueDiscovery)
+    ? await runDiscoverJob({ db, config, maxCandidates: 3, timeBudgetMs: 40_000, revalidate: true })
+    : await runExtractJob({ db, config, maxCandidates: 3, timeBudgetMs: 40_000, revalidate: true });
+
+  return NextResponse.json({
+    ok: run.ok,
+    mode: mode === "discover" || (!mode && dueDiscovery) ? "discover" : "extract",
+    counters: run.counters,
+  });
 }
 
-export async function POST() {
-  return tick();
+export async function POST(request: Request) {
+  return tick(request);
 }
 
-export async function GET() {
-  return tick();
+export async function GET(request: Request) {
+  return tick(request);
 }

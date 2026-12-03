@@ -11,7 +11,9 @@ import {
 describe("query planning", () => {
   it("covers every category with every required phrasing", () => {
     const plan = planQueries();
-    expect(plan).toHaveLength(CATEGORIES.length * QUERY_VARIATIONS.length);
+    const categoryQueries = plan.filter((query) => CATEGORIES.some((category) => category.id === query.category));
+
+    expect(categoryQueries).toHaveLength(CATEGORIES.length * QUERY_VARIATIONS.length);
     expect(CATEGORIES).toHaveLength(13);
     expect(QUERY_VARIATIONS).toHaveLength(8);
 
@@ -21,6 +23,20 @@ describe("query planning", () => {
       expect(forCategory.map((query) => query.variation).sort()).toEqual(
         QUERY_VARIATIONS.map((variation) => variation.id).sort(),
       );
+    }
+  });
+
+  it("asks for physical events by city, not only by country", () => {
+    const plan = planQueries();
+    const cityQueries = plan.filter((query) => query.category.startsWith("city-"));
+
+    /* Eight cities, two phrasings each: this is the only way a venue in Kano or Enugu is
+     * ever found, because those pages say "Kano", never "Nigeria". */
+    expect(cityQueries).toHaveLength(16);
+    expect(cityQueries.some((query) => /^lagos hackathon/i.test(query.query))).toBe(true);
+    expect(cityQueries.some((query) => /^port harcourt /i.test(query.query))).toBe(true);
+    for (const query of cityQueries) {
+      expect(query.query).not.toMatch(/\b(19|20)\d{2}\b/);
     }
   });
 
@@ -60,22 +76,26 @@ describe("query rotation", () => {
     expect(overlap).toHaveLength(0);
   });
 
-  it("covers all thirteen categories within three runs of six", () => {
+  it("reaches every category, and a city, within six runs of six", () => {
     const plan = planQueries();
     let cursor = 0;
     const seen = new Set<string>();
-    for (let run = 0; run < 3; run += 1) {
+    for (let run = 0; run < 6; run += 1) {
       const selection = selectQueries(plan, 6, cursor);
       cursor = selection.nextCursor;
       for (const query of selection.selected) seen.add(query.category);
     }
-    expect(seen.size).toBe(13);
+    for (const category of CATEGORIES) {
+      expect(seen.has(category.id)).toBe(true);
+    }
+    /* Cities are interleaved, so a budget of six always spends some of it on one. */
+    expect([...seen].some((id) => id.startsWith("city-"))).toBe(true);
   });
 
   it("wraps around rather than running out", () => {
     const plan = planQueries(["nigeria-hackathons"]);
-    const selection = selectQueries(plan, 20, 0);
-    expect(selection.selected).toHaveLength(8);
+    const selection = selectQueries(plan, 50, 0);
+    expect(selection.selected).toHaveLength(plan.length);
     expect(selection.nextCursor).toBeGreaterThanOrEqual(0);
   });
 });
