@@ -122,6 +122,8 @@ export const EXTRACTED_FIELDS: Array<keyof ExtractedOpportunity> = [
 
 /** Candidate pipeline states. Publication status is a different axis entirely. */
 export type CandidateStatus =
+  /** Written by the pre-engine discovery cron. Still processable; never re-created. */
+  | "new"
   | "discovered"
   | "extracting"
   | "verifying"
@@ -131,6 +133,15 @@ export type CandidateStatus =
   | "published"
   | "duplicate"
   | "failed";
+
+/** Everything a worker may pick up, including the legacy `new`. */
+export const QUEUEABLE_STATUSES: CandidateStatus[] = [
+  "new",
+  "discovered",
+  "extracting",
+  "verifying",
+  "scoring",
+];
 
 export const PUBLISHED_STATES: CandidateStatus[] = ["published", "duplicate"];
 

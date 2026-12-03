@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -28,8 +29,27 @@ export async function runEngineNow() {
   const result = await runEngine({ db, maxQueries: 4, maxCandidates: 6, timeBudgetMs: 45_000 });
   revalidatePath(BASE);
 
+  /* One run cannot clear a backlog: the platform gives us 60 seconds and a candidate needs
+   * a fetch, a model call and eight checks. Hand what is left to the chaining endpoint, so
+   * a single click keeps going after this response is sent. */
+  const pending = Number(result.counters.deferredForBudget ?? 0) + Number(result.counters.skippedClaimed ?? 0);
+  const secret = process.env.CRON_SECRET;
+  if (secret && pending > 0) {
+    const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://hackeral.tech").replace(/\/$/, "");
+    try {
+      after(async () => {
+        await fetch(`${base}/api/engine/extract/?limit=6&round=1`, {
+          headers: { authorization: `Bearer ${secret}` },
+          cache: "no-store",
+        }).catch(() => undefined);
+      });
+    } catch {
+      /* outside a request scope; the schedule will pick it up */
+    }
+  }
+
   const params = new URLSearchParams({
-    done: `Engine run: discovered ${result.counters.newCandidates ?? 0}, examined ${result.counters.processed ?? 0}, published ${result.counters.published ?? 0}, quarantined ${result.counters.quarantined ?? 0}, rejected ${result.counters.rejected ?? 0}.`,
+    done: `Engine run: discovered ${result.counters.newCandidates ?? 0}, examined ${result.counters.processed ?? 0}, published ${result.counters.published ?? 0}, quarantined ${result.counters.quarantined ?? 0}, rejected ${result.counters.rejected ?? 0}.${pending > 0 ? ` ${pending} still queued — draining in the background.` : ""}`,
   });
   redirect(`${BASE}?${params.toString()}`);
 }

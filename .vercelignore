@@ -1,7 +1,10 @@
 node_modules
 .next
+.next-*
 out
 shots
 .taste-skill
+launch-video
 *.log
+*.tsbuildinfo
 .env*

@@ -17,7 +17,7 @@
  *                x-cron-secret: <CRON_SECRET>
  */
 
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
 import { getEngineConfig } from "@/lib/engine/store";
 import {
@@ -35,6 +35,9 @@ export const maxDuration = 60;
 
 const JOBS = ["discover", "extract", "retry", "monitor", "closing-soon", "expire", "run"] as const;
 type JobName = (typeof JOBS)[number];
+
+/** How many times one trigger may continue itself while candidates remain. */
+const MAX_ROUNDS = 8;
 
 function authorised(request: Request): { ok: boolean; reason?: string } {
   const secret = process.env.CRON_SECRET;
@@ -95,10 +98,46 @@ async function handle(request: Request, context: { params: Promise<{ job: string
                 ? await runExpire(options)
                 : await runEngine(options);
 
+  /* One invocation cannot finish a backlog: a single candidate needs a fetch, a model call
+   * and eight checks, and the platform caps us at 60 seconds. So when work remains, this
+   * run asks for another one after it has responded. Bounded, because a runaway chain is
+   * just a bill. */
+  const round = Number(url.searchParams.get("round") ?? "0") || 0;
+  const pending = Number(run.counters.deferredForBudget ?? 0) + Number(run.counters.skippedClaimed ?? 0);
+  const canChain =
+    (job === "extract" || job === "run") &&
+    run.ok &&
+    pending > 0 &&
+    round < MAX_ROUNDS &&
+    Boolean(process.env.CRON_SECRET);
+
+  if (canChain) {
+    const next = new URL(request.url);
+    next.searchParams.set("round", String(round + 1));
+    const secret = process.env.CRON_SECRET as string;
+    try {
+      after(async () => {
+        try {
+          await fetch(next.toString(), {
+            headers: { authorization: `Bearer ${secret}` },
+            cache: "no-store",
+          });
+        } catch {
+          /* the schedule will pick the rest up */
+        }
+      });
+    } catch {
+      /* `after` is unavailable outside a request scope; nothing to do */
+    }
+  }
+
   return NextResponse.json(
     {
       ok: run.ok,
       job,
+      round,
+      chained: canChain,
+      pending,
       startedAt: run.startedAt,
       finishedAt: run.finishedAt,
       durationMs: Date.now() - started,

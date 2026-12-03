@@ -39,6 +39,7 @@
     ".next-smoke2/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "launch-video"
   ]
 }

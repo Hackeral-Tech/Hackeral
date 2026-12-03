@@ -41,6 +41,7 @@ import {
   type Db,
 } from "./store";
 import { runVerification } from "./verify";
+import { QUEUEABLE_STATUSES } from "./types";
 import type {
   CandidateDoc,
   EngineConfig,
@@ -487,8 +488,8 @@ export async function runProcessing(options: RunOptions & { candidateIds?: strin
     /* `verifying` and `scoring` are included deliberately. A function killed by its time
      * limit leaves a candidate in one of those states, and if the queue does not look
      * there it stays invisible for ever — which is how a directory ends up with dozens of
-     * discoveries and nothing published. */
-    queue = await listCandidates(db, ["discovered", "extracting", "verifying", "scoring"], 200);
+     * discoveries and nothing published. `new` is the status the pre-engine cron wrote. */
+    queue = await listCandidates(db, QUEUEABLE_STATUSES, 200);
   }
 
   /* Live claims belong to another worker; stale ones are ours to finish. */
