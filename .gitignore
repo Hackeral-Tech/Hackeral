@@ -24,3 +24,7 @@ shots/
 .DS_Store
 
 .env*
+
+# side project (its own dependency tree, not part of the deployed site)
+launch-video/
+

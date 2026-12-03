@@ -177,9 +177,33 @@ export async function listCandidates(
   return chunks.sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
 }
 
+/** Statuses that mean the work is over, one way or another. */
+export const TERMINAL_STATUSES: CandidateStatus[] = ["published", "rejected", "duplicate"];
+
+/** Statuses that mean a worker picked this up and has not finished with it yet. */
+export const IN_FLIGHT_STATUSES: CandidateStatus[] = ["extracting", "verifying", "scoring"];
+
+/** How long a claim may sit before we assume the worker died. */
+export const CLAIM_STALE_MS = 10 * 60_000;
+
+export function isStaleClaim(
+  candidate: Pick<CandidateDoc, "status" | "lastAttemptAt">,
+  now = Date.now(),
+): boolean {
+  if (!IN_FLIGHT_STATUSES.includes(candidate.status)) return false;
+  const last = candidate.lastAttemptAt ? Date.parse(candidate.lastAttemptAt) : 0;
+  return !last || now - last > CLAIM_STALE_MS;
+}
+
 /**
- * Take exclusive ownership of a candidate for processing. Returns null when another worker
- * has it, when it is already settled, or when it has used up its attempts.
+ * Take exclusive ownership of a candidate for processing.
+ *
+ * Two rules matter here, and both were learned the hard way:
+ *
+ *  - a candidate left in `verifying` because the function was killed mid-run is ours to
+ *    reclaim, not evidence about the opportunity, so reclaiming it must not spend one of
+ *    its attempts;
+ *  - a claim held by a live worker is never touched.
  */
 export async function claimCandidate(
   db: Db,
@@ -193,13 +217,17 @@ export async function claimCandidate(
     if (!snap.exists) return null;
     const data = snap.data() as CandidateDoc;
 
-    if (["published", "rejected", "duplicate"].includes(data.status)) return null;
-    if ((data.attempts ?? 0) >= maxAttempts) return null;
+    if (TERMINAL_STATUSES.includes(data.status)) return null;
+
+    const inFlight = IN_FLIGHT_STATUSES.includes(data.status);
+    if (inFlight && !isStaleClaim(data)) return null;
+    if (!inFlight && (data.attempts ?? 0) >= maxAttempts) return null;
 
     const at = nowIso();
     const claimed: Partial<CandidateDoc> = {
       status: "extracting",
-      attempts: (data.attempts ?? 0) + 1,
+      /* A crash mid-flight does not count against the candidate. */
+      attempts: inFlight ? (data.attempts ?? 0) : (data.attempts ?? 0) + 1,
       lastAttemptAt: at,
       updatedAt: at,
     };
@@ -504,6 +532,12 @@ export type EngineStats = {
   quarantined: number;
   duplicates: number;
   failed: number;
+  /** Discovered but not picked up by a worker yet. */
+  queued: number;
+  /** A worker is holding it right now (or died holding it). */
+  inFlight: number;
+  /** Every status, for the dashboard's honesty about where things sit. */
+  statusCounts: Record<string, number>;
   averageScore: number;
   upcomingDeadlines: Array<{ code: string; title: string; deadline: string; daysLeft: number }>;
   recentPublishes: Array<{ code: string; title: string; at: string; city: string }>;
@@ -526,7 +560,7 @@ export async function getEngineStats(db: Db): Promise<EngineStats> {
   ]);
 
   const today = startOfTodayIso();
-  const counts = { published: 0, rejected: 0, quarantined: 0, duplicate: 0, failed: 0 };
+  const statusCounts: Record<string, number> = {};
   let discoveriesToday = 0;
   const scores: number[] = [];
 
@@ -534,9 +568,12 @@ export async function getEngineStats(db: Db): Promise<EngineStats> {
     const data = doc.data();
     if (String(data.createdAt ?? "") >= today) discoveriesToday += 1;
     if (typeof data.score === "number") scores.push(data.score);
-    const status = String(data.status ?? "");
-    if (status in counts) counts[status as keyof typeof counts] += 1;
+    const status = String(data.status ?? "unknown");
+    statusCounts[status] = (statusCounts[status] ?? 0) + 1;
   }
+
+  const countOf = (...statuses: CandidateStatus[]) =>
+    statuses.reduce((sum, status) => sum + (statusCounts[status] ?? 0), 0);
 
   const now = new Date();
   const upcoming = publishedSnap.docs
@@ -568,11 +605,14 @@ export async function getEngineStats(db: Db): Promise<EngineStats> {
   return {
     totalDiscoveries: candidates.size,
     discoveriesToday,
-    published: counts.published,
-    rejected: counts.rejected,
-    quarantined: counts.quarantined,
-    duplicates: counts.duplicate,
-    failed: counts.failed,
+    published: countOf("published"),
+    rejected: countOf("rejected"),
+    quarantined: countOf("quarantined"),
+    duplicates: countOf("duplicate"),
+    failed: countOf("failed"),
+    queued: countOf("discovered"),
+    inFlight: countOf("extracting", "verifying", "scoring"),
+    statusCounts,
     averageScore: scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : 0,
     upcomingDeadlines: upcoming,
     recentPublishes,

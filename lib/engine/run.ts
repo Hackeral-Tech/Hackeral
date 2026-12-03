@@ -36,6 +36,8 @@ import {
   setQueryCursor,
   updateCandidate,
   upsertDiscoveredCandidate,
+  IN_FLIGHT_STATUSES,
+  isStaleClaim,
   type Db,
 } from "./store";
 import { runVerification } from "./verify";
@@ -482,19 +484,60 @@ export async function runProcessing(options: RunOptions & { candidateIds?: strin
     const loaded = await Promise.all(options.candidateIds.map((id) => getCandidate(db, id)));
     queue = loaded.filter((candidate): candidate is CandidateDoc => Boolean(candidate));
   } else {
-    queue = await listCandidates(db, ["discovered", "extracting"], 100);
+    /* `verifying` and `scoring` are included deliberately. A function killed by its time
+     * limit leaves a candidate in one of those states, and if the queue does not look
+     * there it stays invisible for ever — which is how a directory ends up with dozens of
+     * discoveries and nothing published. */
+    queue = await listCandidates(db, ["discovered", "extracting", "verifying", "scoring"], 200);
   }
 
-  /* A worker that died mid-extraction leaves a candidate in `extracting`. Reclaim it once
-   * the claim is old; a live claim is never touched. */
-  const staleBefore = Date.now() - 10 * 60_000;
-  queue = queue.filter((candidate) => {
-    if (candidate.status !== "extracting") return true;
-    return !candidate.lastAttemptAt || Date.parse(candidate.lastAttemptAt) < staleBefore;
-  });
+  /* Live claims belong to another worker; stale ones are ours to finish. */
+  queue = queue.filter((candidate) => !IN_FLIGHT_STATUSES.includes(candidate.status) || isStaleClaim(candidate));
+
+  /* Candidates that hit the attempt ceiling are handled explicitly rather than skipped.
+   * One that was never actually judged (no decision) was almost certainly starved by a
+   * function timeout, not failed on its merits, so it gets its attempts back — at most
+   * once an hour, so a genuinely crashing page cannot churn for ever. */
+  for (const candidate of queue) {
+    if (IN_FLIGHT_STATUSES.includes(candidate.status)) continue;
+    if ((candidate.attempts ?? 0) < config.maxAttempts) continue;
+
+    const lastTried = candidate.lastAttemptAt ? Date.parse(candidate.lastAttemptAt) : 0;
+    const cooledDown = !lastTried || Date.now() - lastTried > 3_600_000;
+    const everJudged = Boolean(candidate.decision);
+
+    if (!everJudged && cooledDown) {
+      await updateCandidate(db, candidate.id!, {
+        status: "discovered",
+        attempts: 0,
+        nextAttemptAt: null,
+        quarantineReason: null,
+      });
+      candidate.status = "discovered";
+      candidate.attempts = 0;
+      bump(result, "recovered");
+    } else {
+      await updateCandidate(db, candidate.id!, {
+        status: "failed",
+        nextAttemptAt: null,
+        quarantineReason: `Gave up after ${candidate.attempts} attempts.`,
+      });
+      bump(result, "exhausted");
+    }
+  }
+  queue = queue.filter(
+    (candidate) => IN_FLIGHT_STATUSES.includes(candidate.status) || (candidate.attempts ?? 0) < config.maxAttempts,
+  );
 
   for (const candidate of queue) {
     if (result.counters.processed >= maxCandidates || budget.exhausted) break;
+
+    /* Do not start work we cannot finish: a candidate needs a fetch, a model call and eight
+     * checks. Starting at 5 seconds left is what leaves records stranded mid-flight. */
+    if (budget.leftMs < 25_000) {
+      bump(result, "deferredForBudget", queue.length - (result.counters.processed ?? 0));
+      break;
+    }
 
     const claimed = await claimCandidate(db, candidate.id!, config.maxAttempts);
     if (!claimed) {
@@ -871,18 +914,23 @@ export async function withJob(kind: JobKind, options: RunOptions, work: (options
 /** The one-shot pipeline the existing admin button and cron already call. */
 export async function runEngine(options: RunOptions = {}): Promise<EngineRunResult> {
   return withJob("discover", options, async (scoped) => {
-    const discovery = await runDiscovery(scoped);
-    const processing = await runProcessing({
-      ...scoped,
-      timeBudgetMs: Math.max(5_000, (options.timeBudgetMs ?? 45_000) - discovery.durationMs),
-    });
+    const total = options.timeBudgetMs ?? 45_000;
 
-    for (const [key, value] of Object.entries(processing.counters)) bump(discovery, key, value);
-    discovery.published.push(...processing.published);
-    discovery.rejected.push(...processing.rejected);
-    discovery.quarantined.push(...processing.quarantined);
-    discovery.errors.push(...processing.errors);
-    return discovery;
+    /* Processing first. Publishing is the point of the engine, and discovery is the part
+     * that can eat an entire budget on its own (six provider calls plus sixty writes).
+     * Running discovery first is how the directory stayed empty while candidates piled up. */
+    const processing = await runProcessing({ ...scoped, timeBudgetMs: Math.round(total * 0.75) });
+
+    const remaining = total - processing.durationMs;
+    if (remaining < 15_000) {
+      bump(processing, "discoverySkippedForBudget");
+      return processing;
+    }
+
+    const discovery = await runDiscovery({ ...scoped, timeBudgetMs: remaining });
+    for (const [key, value] of Object.entries(discovery.counters)) bump(processing, key, value);
+    processing.errors.push(...discovery.errors);
+    return processing;
   });
 }
 

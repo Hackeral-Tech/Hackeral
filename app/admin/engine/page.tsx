@@ -233,10 +233,20 @@ async function Overview({ stats, db }: { stats: EngineStats; db: Db }) {
         <Stat label="Discovered today" value={stats.discoveriesToday} />
         <Stat label="Auto-published" value={stats.published} />
         <Stat label="Average score" value={stats.averageScore || "—"} hint="across all candidates" />
+        <Stat
+          label="Queued"
+          value={stats.queued}
+          hint={stats.queued > 0 ? "discovered, not processed yet" : undefined}
+        />
+        <Stat
+          label="In flight"
+          value={stats.inFlight}
+          hint={stats.inFlight > 0 ? "claimed by a worker" : undefined}
+        />
         <Stat label="Quarantined" value={stats.quarantined} hint="held, not accused" />
         <Stat label="Rejected" value={stats.rejected} />
         <Stat label="Duplicates merged" value={stats.duplicates} />
-        <Stat label="Failed jobs" value={stats.failed} />
+        <Stat label="Failed" value={stats.failed} />
       </div>
 
       {stats.published === 0 && (
@@ -245,9 +255,11 @@ async function Overview({ stats, db }: { stats: EngineStats; db: Db }) {
           <p className="tw-mb-0 tw-mt-1 tw-text-[12.5px] tw-leading-relaxed tw-text-white/60">
             {stats.totalDiscoveries === 0
               ? "Nothing has been discovered yet. Run the engine below, or wait for the scheduled discovery run (every 6 hours). Discovery needs EXA_API_KEY; extraction needs AI_API_KEY."
-              : stats.quarantined > 0
-                ? `${stats.quarantined} candidate${stats.quarantined === 1 ? " is" : "s are"} quarantined rather than published. Open “Needs attention” to read the evidence, publish a good one by hand, or lower the publish threshold in configuration.`
-                : `${stats.rejected} rejected and ${stats.duplicates} merged as duplicates. Open “Rejected” to see the exact blocking reason for each.`}
+              : stats.queued > 0 || stats.inFlight > 0
+                ? `${stats.queued + stats.inFlight} candidate${stats.queued + stats.inFlight === 1 ? " is" : "s are"} still waiting to be processed (${stats.queued} queued, ${stats.inFlight} in flight). Run a processing pass, or wait for the 15-minute extraction job. If this number never moves, extraction is failing — check /api/health.`
+                : stats.quarantined > 0
+                  ? `${stats.quarantined} candidate${stats.quarantined === 1 ? " is" : "s are"} quarantined rather than published. Open “Needs attention” to read the evidence, publish a good one by hand, or lower the publish threshold in configuration.`
+                  : `${stats.rejected} rejected and ${stats.duplicates} merged as duplicates. Open “Rejected” to see the exact blocking reason for each.`}
           </p>
         </div>
       )}
