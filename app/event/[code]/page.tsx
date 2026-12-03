@@ -138,6 +138,19 @@ export default async function Page({ params }: Props) {
                 {event.summary}
               </p>
 
+              {event.coverUrl && (
+                <figure className="tw-m-0 tw-mt-6 tw-overflow-hidden tw-rounded-2xl tw-border tw-border-white/10">
+                  {/* The organiser's own flyer, served from wherever they published it. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={event.coverUrl}
+                    alt={`${event.title} flyer`}
+                    className="tw-h-auto tw-w-full tw-object-cover"
+                    loading="lazy"
+                  />
+                </figure>
+              )}
+
               <div className="tw-mt-4 tw-flex tw-flex-wrap tw-gap-2">
                 {event.tracks.map((t) => (
                   <span

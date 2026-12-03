@@ -12,6 +12,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import type { Db } from "./store";
 import { COLLECTIONS, log, nowIso } from "./store";
 import { lifecycleFor } from "./lifecycle";
+import { notifyNearby } from "./notify";
 import type {
   CandidateDoc,
   DecisionRecord,
@@ -342,6 +343,11 @@ export async function publishOpportunity(input: PublishInput): Promise<PublishRe
     });
 
     if (input.revalidate !== false) await revalidatePublished(code, slug);
+
+    /* Tell the people who said they are in this city. Best-effort: a mail failure must
+     * never undo a publish. */
+    await notifyNearby(db, { title, city, code, deadline, summary }).catch(() => 0);
+
     return { ok: true, eventId, code, slug };
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown publish error";

@@ -2,8 +2,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth";
 
 export default async function SiteHeader() {
-  const { user, profile } = await getSession();
-  const profileHref = profile?.handle ? `/u/${profile.handle}` : "/dashboard";
+  const { user } = await getSession();
 
   return (
     <header className="nav nav--centre">
@@ -38,11 +37,6 @@ export default async function SiteHeader() {
           </div>
         </nav>
         <div className="nav__actions">
-          {user && (
-            <Link className="nav__link" href={profileHref}>
-              Profile
-            </Link>
-          )}
           <Link className="nav__link" href={user ? "/dashboard" : "/login"}>
             {user ? "Dashboard" : "Sign in"}
           </Link>

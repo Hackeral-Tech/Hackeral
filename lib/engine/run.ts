@@ -634,6 +634,26 @@ export async function refreshLifecycle(
       today,
       config.closingSoonDays,
     );
+    /* Once the event is over, it leaves the directory: not published, not linked, not in
+     * the sitemap. The record itself stays so history and evidence survive. */
+    if (verdict.status === "completed") {
+      if (data.status !== "archived") {
+        batch.set(
+          doc.ref,
+          {
+            status: "archived",
+            archivedAt: nowIso(),
+            lifecycleStatus: "completed",
+            lifecycleLabel: verdict.label,
+            lifecycleCheckedAt: nowIso(),
+          },
+          { merge: true },
+        );
+        changed += 1;
+      }
+      continue;
+    }
+
     if (data.lifecycleStatus !== verdict.status) {
       batch.set(
         doc.ref,

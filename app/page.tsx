@@ -3,10 +3,12 @@ export const dynamic = "force-dynamic";
 
 import Link from "next/link";
 import SiteHeader from "./components/SiteHeader";
+import Intro from "./components/Intro";
 import SiteFooter from "./components/SiteFooter";
 import HeroAtmosphere from "./components/HeroAtmosphere";
 import NigeriaMap from "./components/NigeriaMap";
 import EngineTick from "./components/EngineTick";
+import NearMe from "./components/NearMe";
 import { listEvents } from "@/lib/db";
 import { dateRange, eventState, parts, shortDate } from "@/lib/events";
 
@@ -46,6 +48,7 @@ export default async function Page() {
         dates: dateRange(event.start, event.end),
         deadline: event.deadline,
         createdAt: event.createdAt || "",
+        coverUrl: event.coverUrl ?? null,
         meta: `${event.format} \u00b7 Teams of ${event.teamSize}`,
         track: event.tracks[0],
         tracks: event.tracks.slice(0, 3),
@@ -71,6 +74,7 @@ export default async function Page() {
 
   return (
     <>
+      <Intro />
       <EngineTick />
       <SiteHeader />
 
@@ -176,13 +180,16 @@ export default async function Page() {
                   Latest open calls. <span className="muted">Physical in Nigeria, or remote.</span>
                 </h2>
               </div>
-              <Link className="btn btn--secondary" href="/hackathons">
-                All open hackathons
-                <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
-                  <path className="m-arrow__stem" d="M1 6h8" />
-                  <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
-                </svg>
-              </Link>
+              <div className="tw-flex tw-flex-col tw-items-start tw-gap-3 sm:tw-items-end">
+                <NearMe />
+                <Link className="btn btn--secondary" href="/hackathons">
+                  All open hackathons
+                  <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                    <path className="m-arrow__stem" d="M1 6h8" />
+                    <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                  </svg>
+                </Link>
+              </div>
             </div>
 
             {latest.length === 0 ? (
@@ -205,6 +212,16 @@ export default async function Page() {
                       href={`/event/${c.code}`}
                       className="tw-group tw-flex tw-flex-col tw-gap-4 tw-rounded-2xl tw-border tw-border-white/[0.1] tw-bg-gradient-to-br tw-from-white/[0.05] tw-to-white/[0.015] tw-p-5 tw-no-underline tw-transition-colors hover:tw-border-lime/30"
                     >
+                      {c.coverUrl && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={c.coverUrl}
+                          alt=""
+                          loading="lazy"
+                          className="tw-h-[136px] tw-w-full tw-rounded-xl tw-object-cover"
+                        />
+                      )}
+
                       <div className="tw-flex tw-items-start tw-justify-between tw-gap-3">
                         <span className="tw-inline-flex tw-items-center tw-gap-1.5 tw-rounded-full tw-border tw-border-white/10 tw-bg-white/[0.04] tw-px-2.5 tw-py-1 tw-text-[11px] tw-text-white/65">
                           <svg viewBox="0 0 16 16" className="tw-h-3 tw-w-3" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
