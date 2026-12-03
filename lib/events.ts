@@ -45,8 +45,15 @@ export type Hackathon = {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/** A date that is not a real yyyy-mm-dd sorts to the epoch instead of throwing. One
+ *  malformed record must never be able to take the directory down. */
+export function isDate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
 export function parts(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number);
+  const safe = isDate(iso) ? iso : "1970-01-01";
+  const [y, m, d] = safe.split("-").map(Number);
   return { y, m: MONTHS[m - 1], d: String(d).padStart(2, "0") };
 }
 
@@ -84,6 +91,9 @@ export type EventState = {
 /** The listing's state from its dates alone. Application state is derived, never stored
  *  as the publication status — a published listing is not necessarily still open. */
 export function eventState(event: Hackathon, now: Date = new Date()): EventState {
+  if (!isDate(event.deadline) || !isDate(event.start) || !isDate(event.end)) {
+    return { kind: "open", label: "Applications open", short: "Open" };
+  }
   const deadline = new Date(`${event.deadline}T23:59:59+01:00`);
   const start = new Date(`${event.start}T00:00:00+01:00`);
   const end = new Date(`${event.end}T23:59:59+01:00`);

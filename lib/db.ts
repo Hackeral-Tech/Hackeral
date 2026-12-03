@@ -1,4 +1,5 @@
 import type { Hackathon, Organizer } from "./events";
+import { isDate } from "./events";
 import { adminDb } from "./firebase/admin";
 
 export type City = { slug: string; name: string; state: string };
@@ -58,6 +59,9 @@ export async function listEvents(): Promise<Hackathon[]> {
     if (snap.empty) return [];
     return snap.docs
       .map((doc) => mapEventDoc(doc.id, doc.data()))
+      /* A listing without real dates cannot be shown honestly — it cannot be sorted, and
+       * "closes in 0 days" would be a lie. Drop it rather than crash the page. */
+      .filter((event) => isDate(event.start) && isDate(event.end) && isDate(event.deadline))
       .sort((a, b) => a.deadline.localeCompare(b.deadline));
   } catch {
     return [];

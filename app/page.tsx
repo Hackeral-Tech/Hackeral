@@ -6,6 +6,7 @@ import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
 import HeroAtmosphere from "./components/HeroAtmosphere";
 import NigeriaMap from "./components/NigeriaMap";
+import EngineTick from "./components/EngineTick";
 import { listEvents } from "@/lib/db";
 import { dateRange, eventState, parts, shortDate } from "@/lib/events";
 
@@ -70,6 +71,7 @@ export default async function Page() {
 
   return (
     <>
+      <EngineTick />
       <SiteHeader />
 
       <main id="top">

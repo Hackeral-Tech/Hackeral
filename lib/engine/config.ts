@@ -37,8 +37,12 @@ export const DEFAULT_WEIGHTS: Record<ScoreCriterion, number> = {
 };
 
 export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
-  publishThreshold: 85,
-  reviewThreshold: 70,
+  /* Publishing needs a strong record, not a perfect one: 80 means every mandatory check
+   * passed and the evidence is sound. The 65–79 band is held for review; below 65 the
+   * engine rejects only when the evidence establishes a failure. All three are adjustable
+   * in the dashboard, and a critical failure still blocks publishing at any score. */
+  publishThreshold: 80,
+  reviewThreshold: 65,
   weights: { ...DEFAULT_WEIGHTS },
   /** The kill switch. Setting this false turns the engine into a queue that never
    *  publishes on its own. */

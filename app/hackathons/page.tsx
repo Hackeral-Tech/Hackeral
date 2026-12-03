@@ -5,6 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/app/components/SiteHeader";
 import SiteFooter from "@/app/components/SiteFooter";
 import Directory from "@/app/components/Directory";
+import EngineTick from "@/app/components/EngineTick";
 import { listCities, listEvents } from "@/lib/db";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default async function Page() {
 
   return (
     <>
+      <EngineTick />
       <SiteHeader />
       <main
         id="top"

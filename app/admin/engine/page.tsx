@@ -220,10 +220,15 @@ async function Overview({ stats, db }: { stats: EngineStats; db: Db }) {
   return (
     <div className="tw-mt-8">
       <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-3">
-        <h2 className="tw-m-0 tw-text-lg tw-font-medium">Today at a glance</h2>
+        <div>
+          <h2 className="tw-m-0 tw-text-lg tw-font-medium">Today at a glance</h2>
+          <p className="tw-mb-0 tw-mt-1 tw-text-[12px] tw-text-white/40">
+            The engine runs by itself: on the daily schedule, and whenever the site or this page is opened.
+          </p>
+        </div>
         <form action={runEngineNow}>
-          <button className="btn btn--primary tw-h-9 tw-px-4 tw-text-[12px]" type="submit">
-            Run engine now
+          <button className="btn btn--secondary tw-h-9 tw-px-4 tw-text-[12px]" type="submit">
+            Force a run now
           </button>
         </form>
       </div>

@@ -19,7 +19,7 @@
 
 import { after, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
-import { getEngineConfig } from "@/lib/engine/store";
+import { COLLECTIONS, getEngineConfig } from "@/lib/engine/store";
 import {
   runClosingSoon,
   runDiscoverJob,
@@ -74,6 +74,19 @@ async function handle(request: Request, context: { params: Promise<{ job: string
   const budget = Number(url.searchParams.get("budgetMs"));
   const config = await getEngineConfig(db);
 
+  /* A page render can ask the engine to advance. Many visitors means many asks, so the
+   * first one in a window wins and the rest are told to come back later. */
+  const kick = url.searchParams.get("kick");
+  if (kick) {
+    const stateRef = db.collection(COLLECTIONS.state).doc("kick");
+    const state = await stateRef.get();
+    const last = Date.parse(String(state.data()?.at ?? "")) || 0;
+    if (Date.now() - last < 120_000) {
+      return NextResponse.json({ ok: true, skipped: "cooldown", kick });
+    }
+    await stateRef.set({ at: new Date().toISOString(), reason: kick }, { merge: true }).catch(() => undefined);
+  }
+
   const options = {
     db,
     config,
@@ -112,7 +125,16 @@ async function handle(request: Request, context: { params: Promise<{ job: string
     Boolean(process.env.CRON_SECRET);
 
   if (canChain) {
-    const next = new URL(request.url);
+    /* Chained rounds only process. Discovery is the daily job's business; repeating it
+     * inside a chain adds thirty candidates per round and outruns the queue it is meant
+     * to drain. */
+    const next = new URL(`/api/engine/extract/`, url.origin);
+    for (const [key, value] of url.searchParams) {
+      /* `kick` is dropped: it is the traffic cooldown marker, and a chained round is not
+       * traffic. Copying it made every follow-up round answer "cooldown" and stop. */
+      if (key === "round" || key === "kick") continue;
+      next.searchParams.set(key, value);
+    }
     next.searchParams.set("round", String(round + 1));
     const secret = process.env.CRON_SECRET as string;
     try {

@@ -20,7 +20,7 @@ import type {
   ScoreBreakdown,
   VerificationModule,
 } from "./types";
-import { slugify } from "./url";
+import { isIsoDate, slugify } from "./url";
 
 const FORMAT_LABEL: Record<string, string> = {
   in_person: "In person",
@@ -160,6 +160,12 @@ export async function publishOpportunity(input: PublishInput): Promise<PublishRe
   const start = extracted.eventStart.value;
   const end = extracted.eventEnd.value;
   const deadline = extracted.applicationDeadline.value;
+
+  /* A public listing is sorted by deadline and shows dates on every card. Without three
+   * real dates it cannot be presented honestly, so it is not published at all. */
+  if (!isIsoDate(start) || !isIsoDate(end) || !isIsoDate(deadline)) {
+    return { ok: false, error: "a listing needs a real start date, end date and deadline" };
+  }
 
   const format = extracted.eventFormat.value ?? "in_person";
   const remote = format === "remote";
