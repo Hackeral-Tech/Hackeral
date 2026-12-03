@@ -89,7 +89,7 @@ export default function Intro() {
         <p className="intro__line">
           generation of <span className="intro__accent">hackathon winners</span>
         </p>
-        <p className="intro__foot">Nigeria · one calendar</p>
+        <p className="intro__foot">Nigeria · near you</p>
       </div>
     </div>
   );

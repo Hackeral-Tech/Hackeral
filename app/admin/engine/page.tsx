@@ -234,25 +234,28 @@ async function Overview({ stats, db }: { stats: EngineStats; db: Db }) {
       </div>
 
       <div className="tw-mt-4 tw-grid tw-grid-cols-2 tw-gap-2 md:tw-grid-cols-4">
-        <Stat label="Total discoveries" value={stats.totalDiscoveries} />
-        <Stat label="Discovered today" value={stats.discoveriesToday} />
-        <Stat label="Auto-published" value={stats.published} />
-        <Stat label="Average score" value={stats.averageScore || "—"} hint="across all candidates" />
+        <Stat label="Live now" value={stats.liveNow} hint="what a visitor can open" />
+        <Stat label="Published total" value={stats.published} hint="ever published, incl. closed" />
+        <Stat label="Pages discovered" value={stats.totalDiscoveries} hint="URLs seen, not listings" />
+        <Stat label="Pages found today" value={stats.discoveriesToday} />
         <Stat
-          label="Queued"
-          value={stats.queued}
-          hint={stats.queued > 0 ? "discovered, not processed yet" : undefined}
-        />
-        <Stat
-          label="In flight"
-          value={stats.inFlight}
-          hint={stats.inFlight > 0 ? "claimed by a worker" : undefined}
+          label="Waiting"
+          value={stats.queued + stats.inFlight}
+          hint={stats.queued + stats.inFlight > 0 ? "queued or being checked" : undefined}
         />
         <Stat label="Quarantined" value={stats.quarantined} hint="held, not accused" />
-        <Stat label="Rejected" value={stats.rejected} />
+        <Stat label="Rejected" value={stats.rejected} hint="expired or not a competition" />
+        <Stat label="Failed" value={stats.failed} hint="page would not load or parse" />
         <Stat label="Duplicates merged" value={stats.duplicates} />
-        <Stat label="Failed" value={stats.failed} />
+        <Stat label="Average score" value={stats.averageScore || "—"} hint="across judged candidates" />
       </div>
+
+      <p className="tw-mb-0 tw-mt-3 tw-text-[12px] tw-leading-relaxed tw-text-white/40">
+        {stats.totalDiscoveries} pages seen · {stats.rejected} rejected · {stats.quarantined} held ·{" "}
+        {stats.failed} failed · {stats.queued + stats.inFlight} waiting → {stats.published} published →{" "}
+        <span className="tw-text-lime">{stats.liveNow} live on the site</span>. Most pages are expired calls
+        from earlier in the year; they are rejected on the deadline check, not published.
+      </p>
 
       {stats.published === 0 && (
         <div className="tw-mt-6 tw-rounded-xl tw-border tw-border-amber-400/25 tw-bg-amber-400/[0.06] tw-p-4">

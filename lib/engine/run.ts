@@ -530,45 +530,65 @@ export async function runProcessing(options: RunOptions & { candidateIds?: strin
     (candidate) => IN_FLIGHT_STATUSES.includes(candidate.status) || (candidate.attempts ?? 0) < config.maxAttempts,
   );
 
-  for (const candidate of queue) {
-    if (result.counters.processed >= maxCandidates || budget.exhausted) break;
+  /* Verification is I/O dominated — a fetch, a model call, a few link checks. Running three
+   * at a time is the difference between a candidate every twenty seconds and a queue that
+   * never clears, which is what "waiting" looks like to the founder. */
+  const CONCURRENCY = 3;
 
-    /* Do not start work we cannot finish: a candidate needs a fetch, a model call and eight
-     * checks. Starting at 5 seconds left is what leaves records stranded mid-flight. */
+  while (queue.length > 0 && (result.counters.processed ?? 0) < maxCandidates) {
     if (budget.leftMs < 25_000) {
-      bump(result, "deferredForBudget", queue.length - (result.counters.processed ?? 0));
+      bump(result, "deferredForBudget", queue.length);
       break;
     }
 
-    const claimed = await claimCandidate(db, candidate.id!, config.maxAttempts);
-    if (!claimed) {
-      bump(result, "skippedClaimed");
-      continue;
-    }
+    const batch = queue.splice(0, CONCURRENCY);
 
-    bump(result, "processed");
-    const outcome = await processCandidate({ db, candidate: claimed, config, today, revalidate: options.revalidate });
+    const settled = await Promise.all(
+      batch.map(async (candidate) => {
+        const claimed = await claimCandidate(db, candidate.id!, config.maxAttempts);
+        if (!claimed) return { claimed: null as CandidateDoc | null, outcome: null };
+        bump(result, "processed");
+        const outcome = await processCandidate({
+          db,
+          candidate: claimed,
+          config,
+          today,
+          revalidate: options.revalidate,
+        });
+        return { claimed, outcome };
+      }),
+    );
 
-    if (outcome.outcome === "published") {
-      bump(result, "published");
-      result.published.push({
-        code: outcome.code ?? "",
-        title: claimed.extracted?.title.value ?? claimed.title,
-        city: claimed.extracted?.city.value ?? "",
-        url: claimed.url,
-      });
-    } else if (outcome.outcome === "rejected") {
-      bump(result, "rejected");
-      result.rejected.push({ url: claimed.url, reason: outcome.reason ?? "rejected" });
-    } else if (outcome.outcome === "quarantined") {
-      bump(result, "quarantined");
-      result.quarantined.push({ url: claimed.url, reason: outcome.reason ?? "quarantined" });
-    } else if (outcome.outcome === "duplicate") {
-      bump(result, "duplicates");
-    } else {
-      bump(result, "failed");
+    for (const { claimed, outcome } of settled) {
+      if (!claimed) {
+        bump(result, "skippedClaimed");
+        continue;
+      }
+      if (!outcome) continue;
+
+      if (outcome.outcome === "published") {
+        bump(result, "published");
+        result.published.push({
+          code: outcome.code ?? "",
+          title: claimed.extracted?.title.value ?? claimed.title,
+          city: claimed.extracted?.city.value ?? "",
+          url: claimed.url,
+        });
+      } else if (outcome.outcome === "rejected") {
+        bump(result, "rejected");
+        result.rejected.push({ url: claimed.url, reason: outcome.reason ?? "rejected" });
+      } else if (outcome.outcome === "quarantined") {
+        bump(result, "quarantined");
+        result.quarantined.push({ url: claimed.url, reason: outcome.reason ?? "quarantined" });
+      } else if (outcome.outcome === "duplicate") {
+        bump(result, "duplicates");
+      } else {
+        bump(result, "failed");
+      }
     }
   }
+
+  if (queue.length > 0) bump(result, "deferredForBudget", queue.length);
 
   return finish(result);
 }

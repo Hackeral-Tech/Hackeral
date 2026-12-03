@@ -3,28 +3,30 @@
 import { useEffect } from "react";
 
 /**
- * Asks the engine to advance once per browser session.
+ * Keeps the engine moving while someone is on the site.
  *
- * It runs on the client so a page render can never fail because of it: whatever happens to
- * this request, the page the visitor asked for has already been delivered. The endpoint
- * enforces its own cooldown, so a hundred visitors still produce one pass.
+ * It runs on the client so a page render can never fail because of it. The endpoint does
+ * the real rate limiting (one chain per two minutes, and one run at a time), so pinging
+ * every ninety seconds from every open tab costs almost nothing: the first call starts a
+ * chained pass, the rest are told to wait.
  */
 export default function EngineTick() {
   useEffect(() => {
-    const key = "hackeral:engine-tick";
-    try {
-      const last = Number(window.sessionStorage.getItem(key) ?? 0);
-      if (Date.now() - last < 5 * 60_000) return;
-      window.sessionStorage.setItem(key, String(Date.now()));
-    } catch {
-      /* private mode: tick anyway, the server still rate-limits */
-    }
+    let inFlight = false;
 
-    try {
-      void fetch("/api/engine/tick/", { method: "POST", keepalive: true }).catch(() => undefined);
-    } catch {
-      /* nothing to do */
-    }
+    const ping = () => {
+      if (inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
+      fetch("/api/engine/tick/", { method: "POST", cache: "no-store", keepalive: true })
+        .catch(() => undefined)
+        .finally(() => {
+          inFlight = false;
+        });
+    };
+
+    ping();
+    const timer = window.setInterval(ping, 90_000);
+    return () => window.clearInterval(timer);
   }, []);
 
   return null;

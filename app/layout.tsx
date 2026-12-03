@@ -31,13 +31,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://hackeral.tech"),
   title: "Hackeral: Every hackathon in Nigeria",
   description:
-    "Find open hackathons across Nigeria, join a team and send one submission link judges can open. Every state and the FCT.",
+    "Find hackathons happening near you in Nigeria — in your city, on your campus, with the deadline in plain sight.",
   applicationName: "Hackeral",
   openGraph: {
     type: "website",
     title: "Hackeral: Every hackathon in Nigeria",
     description:
-      "Open hackathons, teams and one submission page judges can open. All 36 states and the FCT, on one calendar.",
+      "Find hackathons happening near you in Nigeria — in your city, on your campus, with the deadline in plain sight.",
     images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Hackeral: Every hackathon in Nigeria" }],
   },
   twitter: {

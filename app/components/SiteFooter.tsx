@@ -7,7 +7,7 @@ function Columns() {
   return (
     <div className="grid">
       <div className="span-4 stack-4">
-        <p className="footer__lede">Nigeria&rsquo;s hackathon calendar, from open call to results.</p>
+        <p className="footer__lede">Nigeria&rsquo;s hackathon calendar.</p>
       </div>
       <div className="span-2 footer__col">
         <h3>Build</h3>
@@ -51,10 +51,10 @@ function Columns() {
             <Link href="/#questions">Questions</Link>
           </li>
           <li>
-            <a href="https://status.hackeral.tech">Status</a>
+            <Link href="/#contact">Contact</Link>
           </li>
           <li>
-            <a href="#top">Back to top</a>
+            <a href="https://status.hackeral.tech">Status</a>
           </li>
         </ul>
       </div>
@@ -74,6 +74,16 @@ function Legal() {
         )}
       </div>
     </div>
+  );
+}
+
+/** The name set edge to edge on the footer's last line: the page's sign-off. Decorative, so the
+ *  brand is not read twice (the legal row already names it). */
+function Wordmark() {
+  return (
+    <p className="footer__word" aria-hidden="true">
+      Hackeral
+    </p>
   );
 }
 
@@ -99,7 +109,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <footer
-        id="contact"
+        id="footer"
         className="footer tw-border-t tw-border-white/10 tw-py-16 md:tw-py-20"
         aria-labelledby="close-h"
       >
@@ -110,7 +120,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
                 Find your next hackathon
               </h2>
               <p className="tw-mb-0 tw-mt-3 tw-text-[18px] tw-text-white/65">
-                All 36 states and the FCT, one calendar.
+                In your city, on your campus, or remote.
               </p>
             </div>
             <div className="tw-flex tw-flex-wrap tw-gap-3">
@@ -134,13 +144,13 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <footer className="footer closing footer--dark" id="contact" aria-labelledby="close-h">
+    <footer className="footer closing footer--dark" id="footer" aria-labelledby="close-h">
       <div className="wrap">
-        <div className="closing__cta close--word">
+        <div className="closing__cta">
           <div className="section-head--split">
             <div>
               <h2 id="close-h">Find your next hackathon</h2>
-              <p className="t-lead">All 36 states and the FCT, one calendar.</p>
+              <p className="t-lead">In your city, on your campus, or remote.</p>
             </div>
             <div className="tw-flex tw-flex-wrap tw-gap-3">
               <Link className="btn btn--primary" href="/hackathons">
@@ -153,14 +163,12 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
               <CommunityButton variant="secondary" />
             </div>
           </div>
-          <p className="close__word" aria-hidden="true">
-            Hackeral
-          </p>
         </div>
         <div className="closing__links">
           <Columns />
           <Legal />
         </div>
+        <Wordmark />
       </div>
     </footer>
   );

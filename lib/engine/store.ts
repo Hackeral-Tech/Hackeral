@@ -527,6 +527,8 @@ export async function getUsage(db: Db, days = 7): Promise<Array<Record<string, u
 export type EngineStats = {
   totalDiscoveries: number;
   discoveriesToday: number;
+  /** Published and still open — what a visitor can actually find on the site today. */
+  liveNow: number;
   published: number;
   rejected: number;
   quarantined: number;
@@ -576,7 +578,7 @@ export async function getEngineStats(db: Db): Promise<EngineStats> {
     statuses.reduce((sum, status) => sum + (statusCounts[status] ?? 0), 0);
 
   const now = new Date();
-  const upcoming = publishedSnap.docs
+  const upcomingAll = publishedSnap.docs
     .map((doc) => {
       const data = doc.data();
       const deadline = String(data.deadline ?? "");
@@ -586,8 +588,9 @@ export async function getEngineStats(db: Db): Promise<EngineStats> {
       return { code: String(data.code ?? ""), title: String(data.title ?? ""), deadline, daysLeft };
     })
     .filter((event) => Number.isFinite(event.daysLeft) && event.daysLeft >= 0)
-    .sort((a, b) => a.daysLeft - b.daysLeft)
-    .slice(0, 8);
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+
+  const upcoming = upcomingAll.slice(0, 8);
 
   const recentPublishes = publishedSnap.docs
     .map((doc) => {
@@ -605,6 +608,8 @@ export async function getEngineStats(db: Db): Promise<EngineStats> {
   return {
     totalDiscoveries: candidates.size,
     discoveriesToday,
+    /* Live is published *and* still open — the only number that matches the public site. */
+    liveNow: upcomingAll.length,
     published: countOf("published"),
     rejected: countOf("rejected"),
     quarantined: countOf("quarantined"),

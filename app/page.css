@@ -1277,37 +1277,90 @@ body {
 }
 
 /* --------------------------------------------------------------------------
+   Contact: the human close, one statement and one address
+   -------------------------------------------------------------------------- */
+
+.contact .wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-6);
+  text-align: center;
+}
+.contact__h {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(38px, 4.9vw, 74px);
+  line-height: 1.02;
+  letter-spacing: var(--display-tracking-xl);
+}
+.contact__h .muted {
+  display: block;
+}
+.contact__lead {
+  max-width: 44ch;
+  margin: 0;
+  font-size: var(--t-lead);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.contact__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+@media (max-width: 639px) {
+  .contact .wrap {
+    gap: var(--s-5);
+  }
+  .contact__actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .contact__actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Close
    -------------------------------------------------------------------------- */
 
+/* The close is the footer's first block and the name sets its last line, so the name can never stand
+   over the links, however far the page is zoomed: everything is in flow and the footer grows taller
+   than a screen instead of squeezing its content into one. The spare screen sits between the links
+   and the name, which is pinned to the floor. */
+.footer.closing {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: calc(var(--h, 1) * 100svh);
+  padding-bottom: var(--bar);
+}
+@media (max-width: 639px) {
+  /* a phone: the kit gives every section the screen with its bars hidden */
+  .footer.closing {
+    min-height: calc(var(--hm, var(--h, 1)) * 100lvh);
+  }
+}
+.footer.closing > .wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: auto;
+  row-gap: var(--s-7);
+}
+.footer.closing .footer__word {
+  margin-top: auto;
+}
 .footer.closing.footer--dark {
   overflow: hidden;
-}
-.footer--dark .closing__cta.close--word {
-  position: relative;
-}
-.close--word::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -18%;
-  width: 1000px;
-  height: 460px;
-  transform: translateX(-50%);
-  background: radial-gradient(50% 50% at 50% 50%, rgb(218 250 156 / 0.13), transparent 68%);
-  pointer-events: none;
-}
-.close--word > * {
-  position: relative;
-}
-.close__word {
-  color: var(--ink);
-  z-index: 1;
-  font-size: clamp(60px, 15.8vw, 232px);
-  line-height: 0.94;
-  letter-spacing: -0.05em;
-  padding-top: 0.07em;
-  overflow: visible;
+  background-image: radial-gradient(760px 300px at 50% 100%, rgb(218 250 156 / 0.09), transparent 70%);
 }
 .footer--dark .closing__links {
   border-top: 1px solid var(--line);
@@ -1315,6 +1368,31 @@ body {
 }
 .footer--dark .footer__lede {
   color: var(--ink);
+}
+
+/* The name, edge to edge on the footer's last line. Its size comes from the .wrap, not the viewport,
+   so its ends land on the container's lines at every width: 3.408 is the advance of "Hackeral" in
+   Familjen Grotesk at -0.05em tracking (1000px of type measures 3408px), and line-height .84 leaves
+   the baseline a hair above the floor so the letters finish the page without being cut. */
+.footer.closing .wrap {
+  container-type: inline-size;
+}
+.footer__word {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(56px, calc((100vw - 2 * var(--gut)) / 3.408), 375px);
+  line-height: 0.84;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  color: var(--ink);
+  user-select: none;
+}
+@supports (font-size: 1cqw) {
+  .footer__word {
+    font-size: calc(100cqw / 3.408);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1538,10 +1616,6 @@ body {
   }
   .mock__list .mock__row:nth-child(3) {
     display: none;
-  }
-  .close--word::before {
-    width: 560px;
-    height: 300px;
   }
   .call {
     padding: 12px 0;

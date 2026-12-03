@@ -6,7 +6,6 @@ import SiteHeader from "./components/SiteHeader";
 import Intro from "./components/Intro";
 import SiteFooter from "./components/SiteFooter";
 import HeroAtmosphere from "./components/HeroAtmosphere";
-import NigeriaMap from "./components/NigeriaMap";
 import EngineTick from "./components/EngineTick";
 import NearMe from "./components/NearMe";
 import { listEvents } from "@/lib/db";
@@ -42,6 +41,7 @@ export default async function Page() {
         name: event.title,
         city: event.city,
         citySlug: event.citySlug,
+        state: event.state,
         summary: event.summary,
         format: event.format,
         location: place,
@@ -49,6 +49,7 @@ export default async function Page() {
         deadline: event.deadline,
         createdAt: event.createdAt || "",
         coverUrl: event.coverUrl ?? null,
+        sample: event.sample ?? false,
         meta: `${event.format} \u00b7 Teams of ${event.teamSize}`,
         track: event.tracks[0],
         tracks: event.tracks.slice(0, 3),
@@ -90,8 +91,7 @@ export default async function Page() {
                 </Link>
                 <h1 id="hero-h">Every hackathon in <span className="hero__accent">Nigeria</span></h1>
                 <p className="hero__lead">
-                  Find what&rsquo;s open, join a team and send one submission link judges can open. All 36 states and the
-                  FCT, on one calendar.
+                  Find what&rsquo;s open, near you, and apply before the deadline closes.
                 </p>
                 <div className="btn-row">
                   <Link className="btn btn--primary" href="/hackathons">
@@ -128,7 +128,7 @@ export default async function Page() {
                       <img className="brand-logo brand-logo--sm" src="/hackeral-logo.png" alt="" width={16} height={16} />
                       Hackeral
                     </span>
-                    <span className="glass-app__search">Search 36 states</span>
+                    <span className="glass-app__search">Search your city</span>
                     <span className="glass-app__me">H</span>
                   </div>
                   <div className="glass-app__filters">
@@ -164,14 +164,6 @@ export default async function Page() {
           </div>
         </section>
 
-        <NigeriaMap
-          calls={calls.map((c) => ({
-            city: c.city,
-            closes: c.closes,
-            href: `/cities/${c.citySlug}`,
-          }))}
-        />
-
         <section className="section" id="latest" aria-labelledby="latest-h">
           <div className="wrap">
             <div className="section-head section-head--split">
@@ -192,12 +184,18 @@ export default async function Page() {
               </div>
             </div>
 
+            {latest.some((c) => c.sample) && (
+              <p className="tw-mb-4 tw-mt-0 tw-rounded-lg tw-border tw-border-amber-400/25 tw-bg-amber-400/[0.06] tw-px-3 tw-py-2 tw-text-[12.5px] tw-text-amber-200">
+                Some calls below are sample listings, shown while the engine fills the directory.
+                They are marked <span className="tw-font-mono tw-text-[11px]">SAMPLE</span>.
+              </p>
+            )}
+
             {latest.length === 0 ? (
               <div className="tw-rounded-2xl tw-border tw-border-white/10 tw-bg-white/[0.02] tw-p-8">
                 <p className="tw-m-0 tw-text-lg tw-text-white/75">The engine is mapping the first calls.</p>
                 <p className="tw-mb-5 tw-mt-2 tw-max-w-[56ch] tw-text-sm tw-leading-relaxed tw-text-white/45">
-                  Every listing carries its city — or Remote — plus real dates and a deadline. Nothing appears until it
-                  passes verification.
+                  Every listing is verified before it appears.
                 </p>
                 <Link href="/submit" className="btn btn--secondary">
                   Post a call yourself
@@ -231,7 +229,7 @@ export default async function Page() {
                           {c.location}
                         </span>
                         <span className="tw-font-mono tw-text-[9.5px] tw-uppercase tw-tracking-[0.12em] tw-text-white/30">
-                          {c.format}
+                          {c.sample ? "SAMPLE" : c.format}
                         </span>
                       </div>
 
@@ -252,11 +250,7 @@ export default async function Page() {
                   ))}
                 </div>
 
-                <div className="tw-mt-8 tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-4">
-                  <p className="tw-m-0 tw-max-w-[52ch] tw-text-[13px] tw-leading-relaxed tw-text-white/40">
-                    {calls.length} open {calls.length === 1 ? "call" : "calls"}, mapped by the engine and filtered by
-                    city, track, format and season on the directory.
-                  </p>
+                <div className="tw-mt-8 tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-4">
                   <Link href="/hackathons" className="btn btn--primary">
                     See all {calls.length} open {calls.length === 1 ? "hackathon" : "hackathons"}
                     <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
@@ -290,7 +284,7 @@ export default async function Page() {
                         <p className="call__name">{c.name}</p>
                         <p>{c.meta}</p>
                         <p className="call__mobile">
-                          {c.city} Â· {c.track}
+                          {c.city} · {c.track}
                         </p>
                       </div>
                       <span className="call__city">{c.city}</span>
@@ -303,7 +297,7 @@ export default async function Page() {
                   ))}
                 </div>
                 {calls.length === 0 && (
-                  <p className="calls__note">No approved listings yet. Every call is reviewed before it appears.</p>
+                  <p className="calls__note">No approved listings yet.</p>
                 )}
                 <p className="calls__note">
                   Dates and deadlines come from each organiser.{" "}
@@ -328,7 +322,7 @@ export default async function Page() {
                     <span>February 2027</span>
                   </p>
                   <p className="cf__name">Lagos Build Weekend</p>
-                  <p className="cf__meta">Lagos Â· 48 hours Â· Teams of 2â€“4</p>
+                  <p className="cf__meta">Lagos · 48 hours · Teams of 2–4</p>
                   <div className="cf__tracks">
                     <span>Fintech</span>
                     <span>Payments</span>
@@ -391,7 +385,7 @@ export default async function Page() {
                       </div>
                       <div className="mock__search">
                         <span>Search calls</span>
-                        <kbd>âŒ˜ K</kbd>
+                        <kbd>⌘ K</kbd>
                       </div>
                       <div className="mock__chips">
                         <span className="is-on">All</span>
@@ -403,17 +397,17 @@ export default async function Page() {
                       <div className="mock__list">
                         <div className="mock__row">
                           <span className="mock__name">Agri call</span>
-                          <span className="mock__meta">Kano Â· 20 Feb</span>
+                          <span className="mock__meta">Kano · 20 Feb</span>
                           <span className="mock__tag">Agri</span>
                         </div>
                         <div className="mock__row">
                           <span className="mock__name">Health call</span>
-                          <span className="mock__meta">Abuja Â· 26 Feb</span>
+                          <span className="mock__meta">Abuja · 26 Feb</span>
                           <span className="mock__tag">Health</span>
                         </div>
                         <div className="mock__row">
                           <span className="mock__name">Build weekend</span>
-                          <span className="mock__meta">Lagos Â· 12 Feb</span>
+                          <span className="mock__meta">Lagos · 12 Feb</span>
                           <span className="mock__tag">Fintech</span>
                         </div>
                       </div>
@@ -423,7 +417,7 @@ export default async function Page() {
                 <li className="mo-pc__step">
                   <h3>Build the team</h3>
                   <p>
-                    Post the role you need â€” a backend, a designer, a translator â€” and join a team before the clock
+                    Post the role you need — a backend, a designer, a translator — and join a team before the clock
                     starts.
                   </p>
                   <figure className="mo-pc__visual mock-frame" role="img" aria-label="A team for the Agri call with three roles filled">
@@ -525,10 +519,6 @@ export default async function Page() {
                   Run the weekend without the spreadsheet.{" "}
                   <span className="muted">Publish, collect and score in one console.</span>
                 </h2>
-                <p className="t-lead">
-                  Post the call, take every submission in one queue and mark it against your own rubric. Results go
-                  live the same night.
-                </p>
                 <ol className="org-steps">
                   <li>
                     <span>01</span>
@@ -552,8 +542,11 @@ export default async function Page() {
                     </div>
                   </li>
                 </ol>
-                <a className="link org-link" href="mailto:organisers@hackeral.example">
-                  Talk to the Hackeral team
+                <a
+                  className="link org-link"
+                  href="mailto:hello@hackeral.tech?subject=Hosting%20on%20Hackeral"
+                >
+                  Talk to me about hosting
                 </a>
               </div>
               <div className="span-6 start-7 org-console" role="img" aria-label="The organiser console: submissions scored against a rubric, with results published">
@@ -564,7 +557,7 @@ export default async function Page() {
                       <i />
                       <i />
                     </span>
-                    <span>Agri call Â· judging</span>
+                    <span>Agri call · judging</span>
                     <span className="console__pill">Rubric v2</span>
                   </div>
                   <div className="console__stats">
@@ -625,7 +618,7 @@ export default async function Page() {
         <section className="section" id="questions" aria-labelledby="faq-h">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="faq-h">Questions people ask</h2>
+              <h2 id="faq-h">Questions</h2>
             </div>
             <div className="grid grid--top faq-grid">
               <div className="span-7 faq">
@@ -676,6 +669,33 @@ export default async function Page() {
                   <p className="qcard__note">No account needed to read a brief.</p>
                 </div>
               </aside>
+            </div>
+          </div>
+        </section>
+
+        <section className="section contact" id="contact" aria-labelledby="contact-h">
+          <div className="wrap">
+            <h2 id="contact-h" className="contact__h">
+              Got a hackathon? <span className="muted">Tell us.</span>
+            </h2>
+            <p className="contact__lead">
+              Feedback, partnerships, press, a call we missed, or a deadline that moved. Your note goes to us.
+            </p>
+            <div className="contact__actions">
+              <a className="btn btn--primary" href="mailto:hello@hackeral.tech?subject=Hi%20Hackeral">
+                Say hi
+                <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                  <path className="m-arrow__stem" d="M1 6h8" />
+                  <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                </svg>
+              </a>
+              <a className="btn btn--secondary" href="mailto:hello@hackeral.tech">
+                hello@hackeral.tech
+                <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
+                  <path className="m-arrow__stem" d="M1 6h8" />
+                  <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
+                </svg>
+              </a>
             </div>
           </div>
         </section>

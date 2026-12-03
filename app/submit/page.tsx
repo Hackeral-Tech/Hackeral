@@ -54,7 +54,7 @@ export default async function Page({
                 Host a hackathon
               </h1>
               <p className="tw-m-0 tw-max-w-[46ch] tw-text-[20px] tw-leading-relaxed tw-text-white/70">
-                Post the call. The engine checks it and publishes it the same minute.
+                Post the call. Real dates and a working link publish immediately; anything off gets a human check.
               </p>
               <ul className="tw-m-0 tw-mt-8 tw-grid tw-list-none tw-gap-2.5 tw-p-0">
                 {["Dates, city and format", "Tracks, team size and eligibility", "One link for applications"].map(
@@ -66,9 +66,6 @@ export default async function Page({
                   ),
                 )}
               </ul>
-              <p className="tw-mb-0 tw-mt-8 tw-text-[12.5px] tw-leading-relaxed tw-text-white/35">
-                Open calls with real dates publish immediately. If a date or the link is off, a human checks it.
-              </p>
             </div>
 
             <div className="tw-rounded-2xl tw-border tw-border-white/10 tw-bg-gradient-to-br tw-from-white/[0.06] tw-to-white/[0.02] tw-p-6 tw-shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] tw-backdrop-blur-xl md:tw-p-8">
@@ -171,9 +168,6 @@ export default async function Page({
                         Send the call
                       </button>
                     </div>
-                    <p className="tw-col-span-2 tw-m-0 tw-text-[12.5px] tw-leading-relaxed tw-text-white/45">
-                      Real dates and an open deadline publish immediately; anything else is checked by hand.
-                    </p>
                   </form>
                 </>
               )}
