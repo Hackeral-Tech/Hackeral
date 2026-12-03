@@ -24,21 +24,26 @@ export function verifyLocation(ctx: VerifyContext): VerificationModule {
     findings.push(finding("location.format", "pass", `Format: ${format}.`));
   }
 
-  /* A remote call has no venue to verify — but it still has to accept Nigerians. */
+  /* The directory is for events you can walk into. A remote call is not one, however good
+   * it is — it belongs to a different product. */
   if (format === "remote") {
-    const openToNigeria =
-      isNigerianPlace([city, state, country]) ||
-      /\b(nigeria|nigerian|africa)\b/.test(text) ||
-      /\b(worldwide|global|any country|international)\b/.test(text);
+    findings.push(
+      finding(
+        "location.not_physical",
+        "fail",
+        "Remote-only call. Hackeral lists hackathons you can attend in person in Nigeria.",
+      ),
+    );
+    return moduleResult({
+      id: "location",
+      critical: true,
+      findings,
+      score: 0,
+      data: { format, city, state, country, venue: venue.value, venueExplicit: venue.kind === "explicit" },
+    });
+  }
 
-    if (openToNigeria) {
-      findings.push(finding("location.remote_open", "pass", "Remote call that states Nigerians can enter."));
-    } else {
-      findings.push(
-        finding("location.remote_unclear", "warn", "Remote call, but the page does not say Nigerians are eligible."),
-      );
-    }
-  } else {
+  {
     /* Physical or hybrid: we need a place, and it has to be in Nigeria. */
     if (!city && !state && !country) {
       findings.push(finding("location.no_place", "fail", "No city, state or country is stated for a physical event."));

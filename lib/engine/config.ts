@@ -67,8 +67,6 @@ export const DEFAULT_ENGINE_CONFIG: EngineConfig = {
     "agricultural-innovation",
     "design-competitions",
     "social-impact",
-    "africa-open",
-    "remote-open",
   ],
   excludedDomains: [],
   trustedDomains: [

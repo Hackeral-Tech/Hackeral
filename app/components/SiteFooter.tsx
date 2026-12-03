@@ -120,7 +120,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
                 Find your next hackathon
               </h2>
               <p className="tw-mb-0 tw-mt-3 tw-text-[18px] tw-text-white/65">
-                In your city, on your campus, or remote.
+                In your city, on your campus.
               </p>
             </div>
             <div className="tw-flex tw-flex-wrap tw-gap-3">
@@ -150,7 +150,7 @@ export default function SiteFooter({ compact = false }: { compact?: boolean }) {
           <div className="section-head--split">
             <div>
               <h2 id="close-h">Find your next hackathon</h2>
-              <p className="t-lead">In your city, on your campus, or remote.</p>
+              <p className="t-lead">In your city, on your campus.</p>
             </div>
             <div className="tw-flex tw-flex-wrap tw-gap-3">
               <Link className="btn btn--primary" href="/hackathons">

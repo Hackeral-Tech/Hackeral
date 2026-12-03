@@ -40,6 +40,7 @@ export const DECISIVE_CODES = new Set([
   "relevance.conference_only",
   "relevance.excluded_kind",
   "location.not_nigerian",
+  "location.not_physical",
   "authenticity.evidence_ungrounded",
   "application.dead_link",
   "application.no_url",

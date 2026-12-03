@@ -12,7 +12,7 @@ import { listCities, listEvents } from "@/lib/db";
 export const metadata: Metadata = {
   title: "Open hackathons in Nigeria · Hackeral",
   description:
-    "Every open hackathon call in Nigeria, sorted by deadline. Filter by city or track, from Lagos to Kano and remote sprints.",
+    "Every open hackathon call in Nigeria, sorted by deadline. Filter by city or track, from Lagos to Kano.",
 };
 
 export default async function Page({

@@ -158,7 +158,7 @@ export default function Directory({
             allLabel="All formats"
             value={format}
             onChange={setFormat}
-            options={["In person", "Remote", "Hybrid"]}
+            options={["In person", "Hybrid"]}
             width="tw-w-[150px]"
           />
           <Select

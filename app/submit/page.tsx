@@ -130,8 +130,7 @@ export default async function Page({
                       <label htmlFor="f-format">Format</label>
                       <select id="f-format" name="format" defaultValue="In person">
                         <option>In person</option>
-                        <option>Remote</option>
-                        <option>Hybrid</option>
+                              <option>Hybrid</option>
                       </select>
                     </div>
 

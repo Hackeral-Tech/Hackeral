@@ -1,5 +1,6 @@
 import type { Hackathon, Organizer } from "./events";
 import { isDate } from "./events";
+import { stateFor } from "./nigeria-states";
 import { adminDb } from "./firebase/admin";
 
 export type City = { slug: string; name: string; state: string };
@@ -62,6 +63,11 @@ export async function listEvents(): Promise<Hackathon[]> {
       /* A listing without real dates cannot be shown honestly — it cannot be sorted, and
        * "closes in 0 days" would be a lie. Drop it rather than crash the page. */
       .filter((event) => isDate(event.start) && isDate(event.end) && isDate(event.deadline))
+      /* In-person only, and it has to be in Nigeria: the directory is for events you can
+       * walk into, not a global calendar. A listing whose state is not one of ours (Santa
+       * Clara, say) never reaches the page even if it was published before the rule. */
+      .filter((event) => event.format !== "Remote")
+      .filter((event) => stateFor(event.city, event.state) !== null || /nigeria/i.test(event.state))
       .sort((a, b) => a.deadline.localeCompare(b.deadline));
   } catch {
     return [];
@@ -78,7 +84,13 @@ export async function getEventByCode(code: string): Promise<Hackathon | undefine
         .where("status", "==", "published")
         .limit(1)
         .get();
-      if (!snap.empty) return mapEventDoc(snap.docs[0].id, snap.docs[0].data());
+      if (!snap.empty) {
+        const event = mapEventDoc(snap.docs[0].id, snap.docs[0].data());
+        /* The directory is in-person and Nigerian only, so a direct link to anything else
+         * behaves exactly as if it did not exist. */
+        const inNigeria = stateFor(event.city, event.state) !== null || /nigeria/i.test(event.state);
+        return event.format === "Remote" || !inNigeria ? undefined : event;
+      }
     } catch {
       /* fall through */
     }

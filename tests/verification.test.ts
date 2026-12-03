@@ -185,7 +185,7 @@ describe("location", () => {
     expect(result.findings.map((finding) => finding.code)).toContain("location.not_nigerian");
   });
 
-  it("accepts a remote call open to Nigerians", async () => {
+  it("rejects a remote-only call: the directory is in person", async () => {
     const result = verifyLocation(
       context({
         extracted: buildExtraction("https://example.com/a", {
@@ -196,7 +196,8 @@ describe("location", () => {
         page: page("https://example.com/a", "A global AI hackathon, remote and open to Nigerians."),
       }),
     );
-    expect(result.status).toBe("pass");
+    expect(result.status).toBe("fail");
+    expect(result.findings.map((finding) => finding.code)).toContain("location.not_physical");
   });
 
   it("warns instead of inventing a venue", async () => {

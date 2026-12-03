@@ -134,7 +134,7 @@ export default async function Page() {
                     <span className="gchip is-on">All</span>
                     <span className="gchip">Lagos</span>
                     <span className="gchip">Abuja</span>
-                    <span className="gchip">Remote</span>
+                    <span className="gchip">Kano</span>
                     <span className="gchip">Fintech</span>
                     <span className="gchip">Health</span>
                     <span className="glass-app__count">{calls.length} open</span>
@@ -177,7 +177,7 @@ export default async function Page() {
             <div className="section-head section-head--split">
               <div>
                 <h2 id="latest-h">
-                  Latest open calls. <span className="muted">Physical in Nigeria, or remote.</span>
+                  Latest open calls. <span className="muted">In person, across Nigeria.</span>
                 </h2>
               </div>
               <div className="tw-flex tw-flex-col tw-items-start tw-gap-3 sm:tw-items-end">

@@ -36,7 +36,6 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
   const entryFor = (id: string, name: string) => byCity.get(id) ?? byCity.get(name.toLowerCase());
   const lit = MAP_CITIES.filter((city) => entryFor(city.id, city.name));
   const openCalls = lit.reduce((sum, city) => sum + (entryFor(city.id, city.name)?.count ?? 0), 0);
-  const remote = calls.filter((call) => call.city.trim().toLowerCase() === "remote").length;
   const active = hovered ? MAP_CITIES.find((city) => city.id === hovered) : null;
   const activeEntry = active ? entryFor(active.id, active.name) : undefined;
 
@@ -55,15 +54,13 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
               Find a call near you.
             </h2>
             <p className="tw-m-0 tw-max-w-[42ch] tw-text-[15.5px] tw-leading-relaxed tw-text-white/50">
-              Hover a city for its next deadline, click to open its calls. Remote calls sit outside
-              the map.
+              Hover a city for its next deadline, click to open its calls.
             </p>
 
             <div className="tw-mt-7 tw-flex tw-flex-wrap tw-items-end tw-gap-8">
               {[
                 ["Open calls", String(openCalls)],
                 ["Cities", String(lit.length)],
-                ["Remote", String(remote)],
               ].map(([label, value]) => (
                 <div key={label}>
                   <p className="tw-m-0 tw-font-display tw-text-[30px] tw-leading-none">{value}</p>
