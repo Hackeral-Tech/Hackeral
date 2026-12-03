@@ -2,9 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createEventFromApproval } from "@/lib/admin-events";
 import { adminDb } from "@/lib/firebase/admin";
 import { sendEmail, submissionReceived } from "@/lib/email";
+import { canonicalizeUrl, candidateFingerprint, domainOf } from "@/lib/engine/url";
+import { upsertDiscoveredCandidate } from "@/lib/engine/store";
 
 const schema = z.object({
   organiser: z.string().trim().min(2).max(120),
@@ -47,44 +48,38 @@ export async function submitCall(formData: FormData) {
     createdAt: new Date().toISOString(),
   });
 
-  /* Organisers are not a review queue either: if the call carries real dates and is still
-     open, it publishes immediately. Anything malformed stays for a human. */
-  const today = new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 10);
-  const datesOk = /^\d{4}-\d{2}-\d{2}$/.test(data.start) && /^\d{4}-\d{2}-\d{2}$/.test(data.end) && /^\d{4}-\d{2}-\d{2}$/.test(data.deadline);
-  const open = data.deadline >= today;
-  const duplicate = await db.collection("events").where("sourceUrl", "==", data.link).limit(1).get();
-
-  let eventCode: string | null = null;
-  if (datesOk && open && duplicate.empty) {
-    const format = data.format === "Remote" ? "remote" : data.format === "Hybrid" ? "hybrid" : "in_person";
-    const created = await createEventFromApproval({
-      title: data.hackathon,
-      summary: data.notes || `${data.hackathon} in ${data.city}.`,
-      city: data.city,
-      state: "",
-      format,
-      start: data.start,
-      end: data.end,
-      deadline: data.deadline,
-      eligibility: data.notes || undefined,
-      applyUrl: data.link,
-      organizerName: data.organiser,
-      tracks: [],
-      source: "submission",
-      sourceUrl: data.link,
-      auto: true,
-    });
-    if (created.ok) {
-      eventCode = created.code;
-      await ref.update({ status: "auto-published", eventCode: created.code, publishedAt: new Date().toISOString() });
+  /* The submission is a lead, not a publication. It enters the same queue as a discovered
+   * page, so the engine fetches it, verifies the organiser, dates, deadline and apply link,
+   * scores it, and publishes only if it passes. Anything it cannot verify stays in the admin
+   * queue for you. */
+  let queuedForEngine = false;
+  try {
+    const canonical = canonicalizeUrl(data.link);
+    if (canonical) {
+      const candidate = await upsertDiscoveredCandidate(db, {
+        url: canonical,
+        originalUrl: data.link,
+        domain: domainOf(canonical),
+        title: data.hackathon,
+        snippet: data.notes || `${data.hackathon} in ${data.city}.`,
+        provider: "organiser",
+        query: "organiser submission",
+        category: "nigeria-hackathons",
+        fingerprint: candidateFingerprint(canonical, data.hackathon),
+        discoveryScore: 0.9,
+      });
+      queuedForEngine = true;
+      await ref.update({ candidateId: candidate.id, queuedForEngine: true });
     }
+  } catch {
+    /* the submission is already stored; the admin queue can still handle it */
   }
 
   await sendEmail({
     to: data.email,
-    subject: eventCode ? `${data.hackathon} is live on Hackeral` : `We have ${data.hackathon}`,
+    subject: `We have ${data.hackathon}`,
     html: submissionReceived(data.organiser, data.hackathon),
   });
 
-  redirect(eventCode ? `/submit?sent=1&live=${eventCode}` : "/submit?sent=1");
+  redirect(queuedForEngine ? "/submit?sent=1&queued=1" : "/submit?sent=1");
 }

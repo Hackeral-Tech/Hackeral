@@ -74,13 +74,11 @@ export default async function Page({
                   <span className="tw-grid tw-h-11 tw-w-11 tw-place-items-center tw-rounded-full tw-border tw-border-lime/40 tw-bg-lime/10 tw-text-lime">
                     ✓
                   </span>
-                  <h2 className="tw-mb-2 tw-mt-5 tw-text-2xl tw-font-medium">
-                    {live ? "Your call is live" : "Call received"}
-                  </h2>
-                  <p className="tw-m-0 tw-max-w-[44ch] tw-text-base tw-leading-relaxed tw-text-white/55">
-                    {live
-                      ? "It is in the directory now, with its city, dates and apply link."
-                      : "The dates or link need a second look, so a human will check it before it goes up."}
+                  <h2 className="tw-mb-2 tw-mt-5 tw-text-2xl tw-font-medium">Call received</h2>
+                  <p className="tw-m-0 tw-max-w-[46ch] tw-text-base tw-leading-relaxed tw-text-white/55">
+                    We are checking it now — the organiser, the dates, the deadline and the apply
+                    link. If it passes, it appears in the directory automatically, usually within
+                    the hour.
                   </p>
                   <div className="tw-mt-6 tw-flex tw-flex-wrap tw-gap-3">
                     {live ? (

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { adminDb } from "@/lib/firebase/admin";
+import { stateFor } from "@/lib/nigeria-states";
 
 const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://hackeral.tech").replace(/\/$/, "");
 const slugify = (value: string) =>
@@ -20,7 +21,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (db) {
     try {
       const snap = await db.collection("events").where("status", "==", "published").get();
-      const events = snap.docs.map((doc) => doc.data());
+      /* The sitemap must list exactly what the site serves: in-person Nigerian calls with
+       * real dates. A URL in the sitemap that 404s is worse than a missing one. */
+      const events = snap.docs
+        .map((doc) => doc.data())
+        .filter((event) => event.format && event.format !== "Remote")
+        .filter((event) => stateFor(String(event.city ?? ""), String(event.state ?? "")) !== null || /nigeria/i.test(String(event.state ?? "")))
+        .filter(
+          (event) =>
+            /^\d{4}-\d{2}-\d{2}$/.test(String(event.start ?? "")) &&
+            /^\d{4}-\d{2}-\d{2}$/.test(String(event.end ?? "")) &&
+            /^\d{4}-\d{2}-\d{2}$/.test(String(event.deadline ?? "")),
+        );
 
       if (events.length) {
         eventEntries = events.map((event) => ({

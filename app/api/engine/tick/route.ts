@@ -18,7 +18,7 @@ export const maxDuration = 60;
 
 const COOLDOWN_MS = 2 * 60_000;
 /** How often a chain is allowed to go looking for new pages rather than process the queue. */
-const DISCOVER_EVERY_MS = 2 * 60 * 60_000;
+const DISCOVER_EVERY_MS = 60 * 60_000;
 /** Rounds in one chain. Each round must finish inside the platform's 60-second limit:
  *  three candidates at a time is about forty-five seconds, six is not. */
 const MAX_ROUNDS = 6;
