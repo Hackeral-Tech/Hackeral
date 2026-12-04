@@ -48,6 +48,9 @@ function Columns() {
         <h3>About</h3>
         <ul>
           <li>
+            <Link href="/conference">Live session</Link>
+          </li>
+          <li>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer">
               GitHub
             </a>
