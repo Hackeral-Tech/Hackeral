@@ -49,6 +49,7 @@ export default async function AdminPage({
               </p>
             </div>
             <div className="tw-flex tw-flex-wrap tw-gap-3">
+              <Link href="/admin/users" className="btn btn--secondary">Users</Link>
               <Link href="/admin/events" className="btn btn--secondary">Drafts</Link>
               <Link href="/admin/engine" className="btn btn--primary">Engine</Link>
               <Link href="/admin/discover" className="btn btn--secondary">Discover</Link>

@@ -18,6 +18,7 @@ const WORKSPACE: NavItem[] = [
 
 const ADMIN: NavItem[] = [
   { href: "/admin", label: "Moderation", icon: "shield" },
+  { href: "/admin/users", label: "Users", icon: "user" },
   { href: "/admin/engine", label: "Engine", icon: "spark" },
   { href: "/admin/events", label: "Draft events", icon: "layers" },
   { href: "/admin/discover", label: "Discovery", icon: "compass" },

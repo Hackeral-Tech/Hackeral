@@ -12,6 +12,13 @@ export function middleware(request: NextRequest) {
 
   if (host === "mechseiko.hackeral.tech") {
     const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
+    /* The people page at the short path: /users and /users/<uid> */
+    if (clean === "/users" || clean.startsWith("/users/")) {
+      const url = request.nextUrl.clone();
+      const rest = clean === "/users" ? "" : clean.slice("/users/".length);
+      url.pathname = `/admin/users/${rest}`;
+      return NextResponse.rewrite(url);
+    }
     const map: Record<string, string> = {
       "/": "/admin",
       "/events": "/admin/events/",
@@ -43,5 +50,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/discover", "/discover/", "/events", "/events/", "/engine", "/engine/", "/engine/candidates", "/admin", "/admin/:path*"],
+  matcher: ["/", "/users", "/users/:path*", "/discover", "/discover/", "/events", "/events/", "/engine", "/engine/", "/engine/candidates", "/admin", "/admin/:path*"],
 };

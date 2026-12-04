@@ -2492,3 +2492,16 @@ body {
 .hero__window {
   display: none !important;
 }
+
+/* ---------------------------------------------------------------------------
+   Mobile hero height.
+   The hero art is hidden, so a 100svh hero leaves a screen of empty black under the
+   buttons on a phone. On narrow screens let the hero size to its content instead.
+   --------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  main > .hero,
+  main > .hero--centred {
+    min-height: auto !important;
+    padding-bottom: var(--s-10, 4rem);
+  }
+}
