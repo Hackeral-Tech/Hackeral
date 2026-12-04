@@ -1,5 +1,26 @@
 type Mail = { to: string; subject: string; html: string };
 
+/** The wordmark every mail carries, served from the live site so it renders in clients. */
+export const EMAIL_LOGO = "https://hackeral.tech/hackeral-logo.png";
+
+export function emailShell(body: string): string {
+  return `
+    <div style="font-family:system-ui,sans-serif;background:#0b0b0b;color:#f4f1e8;padding:32px">
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px">
+        <tr>
+          <td style="padding-right:10px">
+            <img src="${EMAIL_LOGO}" width="28" height="28" alt="" style="display:block;border-radius:8px" />
+          </td>
+          <td style="font-size:18px;color:#ffffff">Hackeral</td>
+        </tr>
+      </table>
+      ${body}
+      <p style="margin:26px 0 0;color:#666;font-size:12px">
+        Hackeral · Nigeria's hackathon directory · <a href="https://hackeral.tech" style="color:#8f8f8f">hackeral.tech</a>
+      </p>
+    </div>`;
+}
+
 export async function sendEmail(mail: Mail) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
@@ -13,6 +34,8 @@ export async function sendEmail(mail: Mail) {
       },
       body: JSON.stringify({
         from: process.env.EMAIL_FROM ?? "Hackeral <hello@hackeral.tech>",
+        /* Replies should reach a person, not a no-reply mailbox. */
+        reply_to: process.env.EMAIL_REPLY_TO ?? "hello@hackeral.tech",
         to: mail.to,
         subject: mail.subject,
         html: mail.html,
