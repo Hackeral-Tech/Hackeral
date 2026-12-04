@@ -2479,3 +2479,16 @@ body {
   rotate: -8deg;
   filter: drop-shadow(0 1px 1px rgb(15 15 15 / 0.55)) drop-shadow(0 4px 12px rgb(0 0 0 / 0.35));
 }
+
+/* ---------------------------------------------------------------------------
+   Decorative console and mock frames.
+   These are absolutely layered art pieces. On shorter viewports they were
+   overlapping the sections beneath them (the FAQ landed on top of the team mock).
+   Hidden until they are rebuilt as static images; the copy they illustrated stays.
+   --------------------------------------------------------------------------- */
+.mo-pc__visual,
+.mo-pc__visuals,
+.org-console,
+.hero__window {
+  display: none !important;
+}

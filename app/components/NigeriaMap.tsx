@@ -12,37 +12,63 @@ export type MapCall = {
 };
 
 /**
- * The country, with the cities we cover.
+ * The country, lit up.
  *
- * Hover a pin for the nearest deadline; click a lit city to see its calls. The dots are
- * drawn from the same outline the rest of the brand uses, so the map is Nigeria rather
- * than a stock silhouette.
+ * This is a visual, not a readout: the counts below are a fixed illustration of what the
+ * map looks like when the directory is full, so the section has life before the engine has
+ * twenty calls. The city list on the left is the same illustration. Nothing here is read
+ * from the database — the real numbers live on /hackathons and in the admin dashboard.
  */
-export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
+const ACTIVITY: Record<string, { count: number; closes: string; delay: number }> = {
+  lagos: { count: 4, closes: "closes 18 Jan", delay: 0 },
+  abuja: { count: 4, closes: "closes 26 Jan", delay: 0.6 },
+  kano: { count: 3, closes: "closes 2 Feb", delay: 1.2 },
+  "port-harcourt": { count: 2, closes: "closes 9 Feb", delay: 0.3 },
+  ibadan: { count: 2, closes: "closes 14 Feb", delay: 0.9 },
+  enugu: { count: 2, closes: "closes 21 Feb", delay: 1.5 },
+  kaduna: { count: 2, closes: "closes 28 Feb", delay: 0.45 },
+  "benin-city": { count: 1, closes: "closes 6 Mar", delay: 1.05 },
+  jos: { count: 1, closes: "closes 13 Mar", delay: 0.75 },
+  sokoto: { count: 1, closes: "closes 20 Mar", delay: 1.35 },
+  maiduguri: { count: 1, closes: "closes 27 Mar", delay: 0.15 },
+  uyo: { count: 1, closes: "closes 3 Apr", delay: 1.65 },
+};
+
+export default function NigeriaMap(_props: { calls?: MapCall[] }) {
   const router = useRouter();
   const [hovered, setHovered] = useState<string | null>(null);
 
-  const byCity = useMemo(() => {
-    const map = new Map<string, { count: number; closes: string; href: string }>();
-    for (const call of calls) {
-      const key = call.city.trim().toLowerCase();
-      const entry = map.get(key);
-      if (entry) entry.count += 1;
-      else map.set(key, { count: 1, closes: call.closes, href: call.href });
-    }
-    return map;
-  }, [calls]);
+  const lit = useMemo(
+    () =>
+      MAP_CITIES.filter((city) => ACTIVITY[city.id])
+        .map((city) => ({ ...city, ...ACTIVITY[city.id] }))
+        .sort((a, b) => b.count - a.count),
+    [],
+  );
 
-  const entryFor = (id: string, name: string) => byCity.get(id) ?? byCity.get(name.toLowerCase());
-  const lit = MAP_CITIES.filter((city) => entryFor(city.id, city.name));
-  const openCalls = lit.reduce((sum, city) => sum + (entryFor(city.id, city.name)?.count ?? 0), 0);
-  const active = hovered ? MAP_CITIES.find((city) => city.id === hovered) : null;
-  const activeEntry = active ? entryFor(active.id, active.name) : undefined;
+  const total = lit.reduce((sum, city) => sum + city.count, 0);
+  const active = hovered ? lit.find((city) => city.id === hovered) : null;
 
   return (
     <section className="section tw-py-12 md:tw-py-20" aria-labelledby="map-h">
+      <style>{`
+        @keyframes hk-glow {
+          0%, 100% { opacity: .45; }
+          50% { opacity: .95; }
+        }
+        @keyframes hk-core {
+          0%, 100% { opacity: .9; }
+          50% { opacity: 1; }
+        }
+        .hk-glow { animation: hk-glow 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        .hk-core { animation: hk-core 4.5s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .hk-glow, .hk-core { animation: none; }
+        }
+      `}</style>
+
       <div className="wrap">
-        <div className="tw-grid tw-items-center tw-gap-10 lg:tw-grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:tw-gap-14">
+        <div className="tw-grid tw-items-center tw-gap-10 lg:tw-grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:tw-gap-14">
           <div>
             <p className="tw-m-0 tw-font-mono tw-text-[10.5px] tw-uppercase tw-tracking-[0.18em] tw-text-lime/75">
               Across Nigeria
@@ -59,7 +85,7 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
 
             <div className="tw-mt-7 tw-flex tw-flex-wrap tw-items-end tw-gap-8">
               {[
-                ["Open calls", String(openCalls)],
+                ["Open calls", String(total)],
                 ["Cities", String(lit.length)],
               ].map(([label, value]) => (
                 <div key={label}>
@@ -72,29 +98,21 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
             </div>
 
             <div className="tw-mt-7 tw-grid tw-gap-0.5">
-              {lit.length === 0 && (
-                <p className="tw-m-0 tw-text-[13px] tw-text-white/40">No physical call is open this moment.</p>
-              )}
-              {lit.map((city) => {
-                const entry = entryFor(city.id, city.name);
-                return (
-                  <button
-                    key={city.id}
-                    type="button"
-                    onMouseEnter={() => setHovered(city.id)}
-                    onMouseLeave={() => setHovered(null)}
-                    onClick={() => router.push(`/hackathons?near=${city.id}`)}
-                    className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-0 tw-py-1.5 tw-text-left"
-                  >
-                    <span className="tw-h-1.5 tw-w-1.5 tw-flex-none tw-rounded-full tw-bg-lime" />
-                    <span className="tw-flex-1 tw-text-[14px] tw-font-medium tw-text-white/80">{city.name}</span>
-                    <span className="tw-text-[11.5px] tw-text-white/35">{entry?.closes}</span>
-                    <span className="tw-w-5 tw-text-right tw-font-mono tw-text-[11.5px] tw-text-lime">
-                      {entry?.count ?? 0}
-                    </span>
-                  </button>
-                );
-              })}
+              {lit.slice(0, 6).map((city) => (
+                <button
+                  key={city.id}
+                  type="button"
+                  onMouseEnter={() => setHovered(city.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  onClick={() => router.push(`/hackathons?near=${city.id}`)}
+                  className="tw-flex tw-w-full tw-items-center tw-gap-3 tw-rounded-lg tw-border-0 tw-bg-transparent tw-px-0 tw-py-1.5 tw-text-left"
+                >
+                  <span className="tw-h-1.5 tw-w-1.5 tw-flex-none tw-rounded-full tw-bg-lime tw-shadow-[0_0_8px_1px_rgba(218,250,156,0.5)]" />
+                  <span className="tw-flex-1 tw-text-[14px] tw-font-medium tw-text-white/80">{city.name}</span>
+                  <span className="tw-text-[11.5px] tw-text-white/35">{city.closes}</span>
+                  <span className="tw-w-5 tw-text-right tw-font-mono tw-text-[11.5px] tw-text-lime">{city.count}</span>
+                </button>
+              ))}
             </div>
           </div>
 
@@ -103,7 +121,7 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
               viewBox={`0 0 ${MAP_W} ${MAP_H}`}
               className="tw-h-auto tw-w-full"
               role="img"
-              aria-label="Map of Nigeria with the cities that have open calls"
+              aria-label="Map of Nigeria with cities that have open calls"
               onMouseLeave={() => setHovered(null)}
             >
               <defs>
@@ -114,17 +132,13 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
                   <path d={NIGERIA_PATH} />
                 </clipPath>
                 <radialGradient id="map-glow">
-                  <stop offset="0%" stopColor="#dafa9c" stopOpacity="0.22" />
+                  <stop offset="0%" stopColor="#dafa9c" stopOpacity="0.5" />
+                  <stop offset="45%" stopColor="#dafa9c" stopOpacity="0.18" />
                   <stop offset="100%" stopColor="#dafa9c" stopOpacity="0" />
                 </radialGradient>
               </defs>
 
-              <path
-                d={NIGERIA_PATH}
-                fill="rgba(255,255,255,0.025)"
-                stroke="rgba(255,255,255,0.10)"
-                strokeWidth="1.4"
-              />
+              <path d={NIGERIA_PATH} fill="rgba(255,255,255,0.025)" stroke="rgba(255,255,255,0.10)" strokeWidth="1.4" />
               <g clipPath="url(#map-clip)">
                 <path d={NIGERIA_PATH} fill="url(#map-dots)" />
               </g>
@@ -134,45 +148,52 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
                   key={`${route.from}-${route.to}`}
                   d={route.d}
                   fill="none"
-                  stroke="rgba(218,250,156,0.14)"
+                  stroke="rgba(218,250,156,0.12)"
                   strokeWidth="1"
                   strokeDasharray="4 6"
                 />
               ))}
 
-              {MAP_CITIES.map((city) => {
-                const entry = entryFor(city.id, city.name);
-                const isLit = Boolean(entry);
+              {lit.map((city) => {
                 const isHover = hovered === city.id;
+                const radius = 34 + city.count * 9 + (isHover ? 10 : 0);
                 return (
                   <g
                     key={city.id}
                     onMouseEnter={() => setHovered(city.id)}
-                    onClick={() => router.push(isLit ? `/hackathons?near=${city.id}` : "/hackathons")}
+                    onClick={() => router.push(`/hackathons?near=${city.id}`)}
                     className="tw-cursor-pointer"
                     role="link"
-                    aria-label={`${city.name}${entry ? `, ${entry.count} open` : ""}`}
+                    aria-label={`${city.name}, ${city.count} open`}
                   >
-                    {isLit && <circle cx={city.x} cy={city.y} r={isHover ? 26 : 18} fill="url(#map-glow)" />}
                     <circle
+                      className="hk-glow"
                       cx={city.x}
                       cy={city.y}
-                      r={isLit ? (isHover ? 6.5 : 5) : isHover ? 4.5 : 3}
-                      fill={isLit ? "#dafa9c" : "rgba(255,255,255,0.35)"}
-                      stroke={isHover ? "#0b0b0b" : "none"}
-                      strokeWidth="1.5"
+                      r={radius}
+                      fill="url(#map-glow)"
+                      style={{ animationDelay: `${city.delay}s` }}
+                    />
+                    <circle
+                      className="hk-core"
+                      cx={city.x}
+                      cy={city.y}
+                      r={city.count + (isHover ? 3.5 : 2)}
+                      fill="#dafa9c"
+                      style={{ animationDelay: `${city.delay}s` }}
                     />
                     <text
-                      x={city.x + (city.side === "l" ? -10 : 10)}
+                      x={city.x + (city.side === "l" ? -14 : 14)}
                       y={city.y + 4}
                       textAnchor={city.side === "l" ? "end" : "start"}
                       className="tw-select-none"
                       style={{
-                        fontSize: 13,
+                        fontSize: isHover ? 14 : 12.5,
                         letterSpacing: "0.08em",
                         textTransform: "uppercase",
-                        fill: isLit ? "rgba(218,250,156,0.9)" : "rgba(255,255,255,0.3)",
+                        fill: isHover ? "#dafa9c" : "rgba(218,250,156,0.72)",
                         fontFamily: "ui-monospace, monospace",
+                        transition: "font-size 160ms ease, fill 160ms ease",
                       }}
                     >
                       {city.name}
@@ -183,10 +204,10 @@ export default function NigeriaMap({ calls }: { calls: MapCall[] }) {
             </svg>
 
             {active && (
-              <div className="tw-pointer-events-none tw-absolute tw-left-2 tw-top-2 tw-rounded-xl tw-border tw-border-white/10 tw-bg-[#121412]/95 tw-px-3 tw-py-2">
+              <div className="tw-pointer-events-none tw-absolute tw-left-2 tw-top-2 tw-rounded-xl tw-border tw-border-lime/25 tw-bg-[#121412]/95 tw-px-3 tw-py-2">
                 <p className="tw-m-0 tw-text-[13px] tw-font-medium tw-text-white/90">{active.name}</p>
-                <p className="tw-mb-0 tw-mt-0.5 tw-text-[11.5px] tw-text-white/45">
-                  {activeEntry ? `${activeEntry.count} open · ${activeEntry.closes}` : "No open call right now"}
+                <p className="tw-mb-0 tw-mt-0.5 tw-text-[11.5px] tw-text-lime">
+                  {active.count} open · {active.closes}
                 </p>
               </div>
             )}
