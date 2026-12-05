@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
-import { sendEmail, welcomeEmail } from "@/lib/email";
+import { sendEmail, verifyEmail, welcomeEmail } from "@/lib/email";
 import { claimHandle, ensureHandle, normalizeHandle, recordSession } from "@/lib/profile";
 
 export async function POST(request: Request) {
@@ -43,6 +43,7 @@ export async function POST(request: Request) {
   /** The username this session ends up with, and why a requested one was refused. */
   let assignedHandle = "";
   let handleRejected: string | null = null;
+  let verificationEmailSent = false;
 
   if (db) {
     try {
@@ -63,11 +64,28 @@ export async function POST(request: Request) {
           updatedAt: new Date().toISOString(),
         });
         if (decoded.email) {
-          await sendEmail({
-            to: decoded.email,
-            subject: "Welcome to Hackeral",
-            html: welcomeEmail(decoded.name ?? ""),
-          }).catch(() => undefined);
+          /* Both mails go out from our own domain: Firebase's verification template
+           * arrives from a firebaseapp.com sender with no branding, which is what lands
+           * in spam. Generate the link ourselves and send it through Resend instead. */
+          try {
+            const link = await auth.generateEmailVerificationLink(decoded.email);
+            const sent = await sendEmail({
+              to: decoded.email,
+              subject: "Confirm your email — Hackeral",
+              html: verifyEmail(link, decoded.name ?? ""),
+            });
+            verificationEmailSent = sent;
+          } catch {
+            /* fall back to Firebase's own mail */
+          }
+
+          if (!verificationEmailSent) {
+            await sendEmail({
+              to: decoded.email,
+              subject: "Welcome to Hackeral",
+              html: welcomeEmail(decoded.name ?? ""),
+            }).catch(() => undefined);
+          }
         }
       }
       /* A username chosen at signup wins. Only when it was not chosen — a provider
@@ -104,6 +122,7 @@ export async function POST(request: Request) {
     ok: true,
     handle: assignedHandle || null,
     handleRejected,
+    verificationEmailSent,
   });
   response.cookies.set("__session", cookie, {
     httpOnly: true,

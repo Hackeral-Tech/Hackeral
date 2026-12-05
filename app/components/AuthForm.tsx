@@ -163,12 +163,16 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error ?? "session");
     }
-    const body = (await res.json().catch(() => ({}))) as { handleRejected?: string | null };
+    const body = (await res.json().catch(() => ({}))) as {
+      handleRejected?: string | null;
+      verificationEmailSent?: boolean;
+    };
     if (method) remember(method);
     /* The name was free seconds ago but someone else claimed it first. The account exists,
      * so send them to settings where they can pick another. */
     router.push(body.handleRejected ? "/dashboard/settings?error=taken" : destination);
     router.refresh();
+    return body;
   };
 
   const social = async (provider: "google" | "github") => {
@@ -200,8 +204,12 @@ export default function AuthForm({ next, mode = "login" }: { next: string; mode?
       if (mode === "signup") {
         const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name.trim()) await updateProfile(result.user, { displayName: name.trim() });
-        await sendEmailVerification(result.user).catch(() => undefined);
-        await finish(result.user, "/verify-email", "password", handle.trim().toLowerCase());
+        const body = await finish(result.user, "/verify-email", "password", handle.trim().toLowerCase());
+        /* Our own branded confirmation is already on its way from the server. Only fall
+         * back to Firebase's template when that failed, so nobody gets two mails. */
+        if (!body?.verificationEmailSent) {
+          await sendEmailVerification(result.user).catch(() => undefined);
+        }
       } else {
         const result = await signInWithEmailAndPassword(auth, email.trim(), password);
         await finish(result.user, next, "password");
