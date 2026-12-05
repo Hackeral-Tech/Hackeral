@@ -2494,25 +2494,14 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   Mobile hero height.
-   The hero art is hidden, so a 100svh hero leaves a screen of empty black under the
-   buttons on a phone. On narrow screens let the hero size to its content instead.
+   Hero height.
+   The base layout gives the hero `height: 100svh` and a top padding that clears the
+   fixed nav. With the hero art hidden that height is an empty screen under the buttons,
+   so kill the height (not just min-height) and shorten the bottom. The top padding is
+   deliberately NOT touched — it is what keeps the pill below the nav.
    --------------------------------------------------------------------------- */
-@media (max-width: 900px) {
-  main > .hero,
-  main > .hero--centred {
-    min-height: auto !important;
-    padding-bottom: var(--s-10, 4rem);
-  }
-}
-
-/* The hero art is gone, so a full-viewport hero is mostly empty on a desktop too.
-   Size it to its content and give the top a small, deliberate gap. */
-@media (min-width: 901px) {
-  main > .hero,
-  main > .hero--centred {
-    min-height: auto !important;
-    padding-top: clamp(1.5rem, 3vw, 2.75rem);
-    padding-bottom: clamp(4rem, 7vw, 7rem);
-  }
+main > :is(.hero, .section--hero) {
+  height: auto !important;
+  min-height: 0 !important;
+  padding-bottom: clamp(3rem, 6vw, 5rem) !important;
 }
