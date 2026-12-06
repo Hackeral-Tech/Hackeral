@@ -6,6 +6,7 @@ import SiteHeader from "./components/SiteHeader";
 import Intro from "./components/Intro";
 import SiteFooter from "./components/SiteFooter";
 import HeroAtmosphere from "./components/HeroAtmosphere";
+import HeroShapes from "./components/HeroShapes";
 import NigeriaMap from "./components/NigeriaMap";
 import EngineTick from "./components/EngineTick";
 import NearMe from "./components/NearMe";import { listEvents } from "@/lib/db";
@@ -161,6 +162,7 @@ export default async function Page() {
               </div>
             </div>
           </div>
+          <HeroShapes />
         </section>
 
         <NigeriaMap

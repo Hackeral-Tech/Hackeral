@@ -73,11 +73,6 @@ export default function Intro() {
           background: #dafa9c; transform: scaleX(0); transform-origin: left;
           animation: intro-sweep 620ms 780ms cubic-bezier(.76,0,.24,1) forwards;
         }
-        .intro__foot {
-          margin: 26px 0 0; font-family: var(--font-mono, monospace);
-          font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.4);
-          opacity: 0; animation: intro-in 600ms 900ms forwards;
-        }
         @keyframes intro-in { to { opacity: 1; transform: translateY(0); } }
         @keyframes intro-sweep { to { transform: scaleX(1); } }
         @keyframes intro-lift { to { transform: translateY(-100%); } }
@@ -89,7 +84,6 @@ export default function Intro() {
         <p className="intro__line">
           generation of <span className="intro__accent">hackathon winners</span>
         </p>
-        <p className="intro__foot">Nigeria · near you</p>
       </div>
     </div>
   );
