@@ -24,6 +24,7 @@ const width = Number(arg("w", 1440));
 const height = Number(arg("h", 900));
 const pad = Number(arg("pad", 0));
 const wait = Number(arg("wait", 1200));
+const scale = Number(arg("scale", 1));
 
 const findChrome = () => {
   const local = process.env.LOCALAPPDATA
@@ -107,7 +108,7 @@ try {
   await send("Emulation.setDeviceMetricsOverride", {
     width,
     height,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: scale,
     mobile: false,
   });
   if (argv.includes("--reduced")) {

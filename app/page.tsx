@@ -366,151 +366,34 @@ export default async function Page() {
         </section>
 
         <section className="section" id="how" aria-labelledby="how-h">
-          <div className="wrap mo-pc__grid">
-            <div className="mo-pc__text">
-              <h2 id="how-h">From open call to submission</h2>
-              <ol className="mo-pc__steps">
-                <li className="mo-pc__step">
-                  <h3>Find the brief</h3>
-                  <p>
-                    Filter by city, track and date. Every call shows its real deadline and what judges score.
-                  </p>
-                  <figure className="mo-pc__visual mock-frame" role="img" aria-label="Filtering open calls by track and city">
-                    <div className="mock" aria-hidden="true">
-                      <div className="mock__bar">
-                        <span className="mock__dots">
-                          <i />
-                          <i />
-                          <i />
-                        </span>
-                        Open calls
-                        <span className="mock__bar-r">5</span>
-                      </div>
-                      <div className="mock__search">
-                        <span>Search calls</span>
-                        <kbd>⌘ K</kbd>
-                      </div>
-                      <div className="mock__chips">
-                        <span className="is-on">All</span>
-                        <span>Lagos</span>
-                        <span>Kano</span>
-                        <span>Health</span>
-                        <span>Agri</span>
-                      </div>
-                      <div className="mock__list">
-                        <div className="mock__row">
-                          <span className="mock__name">Agri call</span>
-                          <span className="mock__meta">Kano · 20 Feb</span>
-                          <span className="mock__tag">Agri</span>
-                        </div>
-                        <div className="mock__row">
-                          <span className="mock__name">Health call</span>
-                          <span className="mock__meta">Abuja · 26 Feb</span>
-                          <span className="mock__tag">Health</span>
-                        </div>
-                        <div className="mock__row">
-                          <span className="mock__name">Build weekend</span>
-                          <span className="mock__meta">Lagos · 12 Feb</span>
-                          <span className="mock__tag">Fintech</span>
-                        </div>
-                      </div>
-                    </div>
-                  </figure>
+          <div className="wrap">
+            <h2 id="how-h" className="tw-m-0">
+              From open call to submission
+            </h2>
+            <p className="tw-mb-9 tw-mt-4 tw-max-w-[58ch] tw-text-[16px] tw-leading-relaxed tw-text-white/55">
+              Three steps between finding a call and sending the only link a judge needs to open.
+            </p>
+            <ol className="tw-m-0 tw-grid tw-list-none tw-gap-8 tw-p-0 md:tw-grid-cols-3">
+              {[
+                [
+                  "Find the brief",
+                  "Filter by city, track and date. Every call shows its real deadline and what judges score.",
+                ],
+                [
+                  "Build the team",
+                  "Post the role you need — a backend, a designer, a translator — and join a team before the clock starts.",
+                ],
+                [
+                  "Send one link",
+                  "Repo, demo and write-up on one page. Judges open it without an account, and it stays on your profile.",
+                ],
+              ].map(([title, body]) => (
+                <li key={title} className="tw-border-t tw-border-white/[0.12] tw-pt-5">
+                  <h3 className="tw-m-0 tw-text-[18px] tw-font-medium tw-leading-snug tw-text-white">{title}</h3>
+                  <p className="tw-mb-0 tw-mt-2 tw-text-[14.5px] tw-leading-relaxed tw-text-white/50">{body}</p>
                 </li>
-                <li className="mo-pc__step">
-                  <h3>Build the team</h3>
-                  <p>
-                    Post the role you need — a backend, a designer, a translator — and join a team before the clock
-                    starts.
-                  </p>
-                  <figure className="mo-pc__visual mock-frame" role="img" aria-label="A team for the Agri call with three roles filled">
-                    <div className="mock" aria-hidden="true">
-                      <div className="mock__bar">
-                        <span className="mock__dots">
-                          <i />
-                          <i />
-                          <i />
-                        </span>
-                        Agri call
-                        <span className="mock__bar-r">Team</span>
-                      </div>
-                      <div className="mock__team">
-                        <div className="mock__person">
-                          <i className="av av--a">A</i>
-                          <span>
-                            Amaka
-                            <small>Backend</small>
-                          </span>
-                          <b>In</b>
-                        </div>
-                        <div className="mock__person">
-                          <i className="av av--b">T</i>
-                          <span>
-                            Tunde
-                            <small>Design</small>
-                          </span>
-                          <b>In</b>
-                        </div>
-                        <div className="mock__person">
-                          <i className="av av--c">+</i>
-                          <span>
-                            Open
-                            <small>Data / ML</small>
-                          </span>
-                          <b className="is-open">Join</b>
-                        </div>
-                      </div>
-                      <div className="mock__msg">
-                        <i className="av av--a">A</i>
-                        <span>Need someone for the yield model before Friday.</span>
-                      </div>
-                    </div>
-                  </figure>
-                </li>
-                <li className="mo-pc__step">
-                  <h3>Send one link</h3>
-                  <p>
-                    Repo, demo and write-up on one page. Judges open it without an account, and it stays on your
-                    profile.
-                  </p>
-                  <figure className="mo-pc__visual mock-frame" role="img" aria-label="A submission page with the repository, demo video and write-up complete">
-                    <div className="mock" aria-hidden="true">
-                      <div className="mock__bar">
-                        <span className="mock__dots">
-                          <i />
-                          <i />
-                          <i />
-                        </span>
-                        Submission
-                        <span className="mock__bar-r">Draft</span>
-                      </div>
-                      <div className="mock__checks">
-                        <div className="mock__check">
-                          <i className="tick" />
-                          <span>
-                            Repository<small>agri-yield</small>
-                          </span>
-                        </div>
-                        <div className="mock__check">
-                          <i className="tick" />
-                          <span>
-                            Demo video<small>2:14</small>
-                          </span>
-                        </div>
-                        <div className="mock__check">
-                          <i className="tick" />
-                          <span>
-                            Write-up<small>1,200 words</small>
-                          </span>
-                        </div>
-                      </div>
-                      <div className="mock__cta">Submit project</div>
-                    </div>
-                  </figure>
-                </li>
-              </ol>
-            </div>
-            <div className="mo-pc__visuals frame" />
+              ))}
+            </ol>
           </div>
         </section>
 
